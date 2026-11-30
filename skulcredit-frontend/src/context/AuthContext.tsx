@@ -118,8 +118,24 @@ export function roleDashboard(role: AuthUser["role"]): string {
 }
 
 export const AuthSpinner: React.FC = () => (
-  <div className="flex h-screen w-full items-center justify-center bg-[#F8FAFC]">
-    <div className="w-10 h-10 border-4 border-[#8b1c53] border-t-transparent rounded-full animate-spin" />
+  <div className="flex h-screen w-full flex-col items-center justify-center bg-[#F8FAFC]">
+    <div className="relative flex items-center justify-center">
+      <div className="absolute h-20 w-20 rounded-full border-2 border-[#8B1C53]/20 animate-ping" />
+      <div className="absolute h-16 w-16 rounded-full border-2 border-t-[#8B1C53] border-r-transparent border-b-[#8B1C53] border-l-transparent animate-spin" />
+      <div className="relative flex h-12 w-12 items-center justify-center rounded-full bg-white shadow-md">
+        <img
+          src="/logo_nav.png"
+          alt="SkulCredit"
+          className="h-8 w-8 object-contain"
+          onError={(e) => {
+            (e.target as HTMLImageElement).src = "/logo.png";
+          }}
+        />
+      </div>
+    </div>
+    <p className="mt-4 text-xs font-semibold tracking-wider text-[#8B1C53] uppercase animate-pulse">
+      Loading SkulCredit...
+    </p>
   </div>
 );
 

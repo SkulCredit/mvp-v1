@@ -1,24 +1,48 @@
 let _accessToken: string | null = null;
 
+try {
+  _accessToken = localStorage.getItem("sc_access_token") || localStorage.getItem("access_token");
+} catch {}
+
 export const tokenStorage = {
-  getAccess: () => _accessToken,
+  getAccess: () => {
+    if (!_accessToken) {
+      try {
+        _accessToken = localStorage.getItem("sc_access_token") || localStorage.getItem("access_token");
+      } catch {}
+    }
+    return _accessToken;
+  },
   setAccess: (t: string) => {
     _accessToken = t;
+    try {
+      localStorage.setItem("sc_access_token", t);
+    } catch {}
   },
   clearAccess: () => {
     _accessToken = null;
+    try {
+      localStorage.removeItem("sc_access_token");
+      localStorage.removeItem("access_token");
+    } catch {}
   },
   getRefresh: () => null as string | null,
   setRefresh: (_t: string) => {},
   setTokens: (a: string, _r: string) => {
     _accessToken = a;
+    try {
+      localStorage.setItem("sc_access_token", a);
+    } catch {}
   },
   clear: () => {
     _accessToken = null;
-    localStorage.removeItem("access_token");
-    localStorage.removeItem("refresh_token");
-    localStorage.removeItem("token");
-    localStorage.removeItem("refreshToken");
+    try {
+      localStorage.removeItem("sc_access_token");
+      localStorage.removeItem("access_token");
+      localStorage.removeItem("refresh_token");
+      localStorage.removeItem("token");
+      localStorage.removeItem("refreshToken");
+    } catch {}
   },
 };
 

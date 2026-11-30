@@ -831,6 +831,9 @@ const EligibilityPage: React.FC = () => {
   const { toast, showToast, dismissToast } = useToast();
 
   const docFileInputRef = useRef<HTMLInputElement>(null);
+  const bankStatementInputRef = useRef<HTMLInputElement>(null);
+  const utilityBillInputRef = useRef<HTMLInputElement>(null);
+  const identityDocInputRef = useRef<HTMLInputElement>(null);
   const photoFileInputRef = useRef<HTMLInputElement>(null);
 
   const [pageMode, setPageMode] = useState<PageMode>("loading");
@@ -1122,25 +1125,32 @@ const EligibilityPage: React.FC = () => {
     }));
   };
 
-  const handleFileSelect = (file: File) => {
-    if (!state.step2.selectedDocType) return;
+  const handleFileSelect = (file: File, explicitDocType?: string) => {
+    const docType = explicitDocType || state.step2.selectedDocType;
+    if (!docType) return;
     const newDoc: UploadedDoc = {
-      id: `doc-${Date.now()}`,
+      id: `doc-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       name: file.name,
       size:
         file.size > 1024 * 1024
           ? `${(file.size / (1024 * 1024)).toFixed(1)} MB`
           : `${Math.round(file.size / 1024)} KB`,
-      docType: state.step2.selectedDocType,
+      docType,
       file,
       status: "pending",
     };
     patch("step2", {
       ...state.step2,
-      uploadedDocs: [...state.step2.uploadedDocs, newDoc],
+      uploadedDocs: [
+        ...state.step2.uploadedDocs.filter((d) => d.docType !== docType),
+        newDoc,
+      ],
       pendingFile: null,
     });
     clearErr("uploadedDocs");
+    clearErr("bankStatement");
+    clearErr("utilityBill");
+    clearErr("identityDoc");
     if (docFileInputRef.current) docFileInputRef.current.value = "";
   };
 
@@ -1313,8 +1323,43 @@ const EligibilityPage: React.FC = () => {
     //   e.bvn = "BVN must be exactly 11 digits.";
     // else if (s.bvnConsentStage !== "verified")
     //   e.bvn = "Please complete BVN verification before continuing.";
-    if (s.uploadedDocs.length === 0)
-      e.uploadedDocs = "Please upload at least one document.";
+    
+    // Check mandatory KYC stage 2 documents:
+    // 1. Bank statement
+    const hasBankStatement = s.uploadedDocs.some(
+      (d) => d.docType === "Bank Statement (Last 3 Months)",
+    );
+    if (!hasBankStatement) {
+      e.bankStatement = "Bank statement (last 3 months) is required.";
+    }
+
+    // 2. Utility bill
+    const hasUtilityBill = s.uploadedDocs.some(
+      (d) => d.docType === "Utility Bill (Proof of Address)",
+    );
+    if (!hasUtilityBill) {
+      e.utilityBill = "Utility bill (proof of address) is required.";
+    }
+
+    // 3. Means of identity
+    const identityTypes = [
+      "National Identity Card (NIN Slip)",
+      "Voter's Card",
+      "Driver's License",
+      "International Passport",
+    ];
+    const hasIdentityDoc = s.uploadedDocs.some((d) =>
+      identityTypes.includes(d.docType),
+    );
+    if (!hasIdentityDoc) {
+      e.identityDoc = "Means of identity document is required.";
+    }
+
+    if (!hasBankStatement || !hasUtilityBill || !hasIdentityDoc) {
+      e.uploadedDocs =
+        "Please provide all 3 required documents (Bank Statement, Utility Bill, and Means of Identity).";
+    }
+
     if (!s.accountNumber.trim())
       e.accountNumber = "Bank account number is required.";
     else if (!/^\d{10}$/.test(s.accountNumber.trim()))
@@ -2933,153 +2978,337 @@ const EligibilityPage: React.FC = () => {
                 ── END BVN block ──
               */}
             </div>
-            <div className="rounded-xl border border-gray-200 bg-white p-5 flex flex-col gap-4">
+            {/* ── Document Upload Section: 3 Mandatory Materials ── */}
+            <div className="rounded-xl border border-gray-200 bg-white p-5 flex flex-col gap-6">
               <div className="flex items-center justify-between">
-                <p className="text-sm font-semibold text-gray-800">
-                  Upload documents
-                </p>
-                <span className="text-xs text-gray-400">
-                  {state.step2.uploadedDocs.length} uploaded
+                <div>
+                  <p className="text-sm font-semibold text-gray-800">
+                    Mandatory Verification Documents
+                  </p>
+                  <p className="text-xs text-gray-500 mt-0.5">
+                    Please provide the 3 required documents below to proceed. We accept PDF, JPG, or PNG (up to 10 MB each).
+                  </p>
+                </div>
+                <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#8B1C53]/10 text-[#8B1C53]">
+                  {state.step2.uploadedDocs.length} / 3 Uploaded
                 </span>
               </div>
-              <p className="text-xs text-gray-500 -mt-2">
-                Upload at least one document. Adding more (bank statement, proof
-                of address, employment letter) strengthens your application. We
-                accept PDF, JPG, or PNG.
-              </p>
-              <div>
-                <label className="text-sm font-medium text-gray-700 block mb-1.5">
-                  Document type
-                </label>
-                <SelectWithChevron
-                  value={state.step2.selectedDocType}
-                  onChange={(v) =>
-                    patch("step2", {
-                      ...state.step2,
-                      selectedDocType: v,
-                      employerName:
-                        v === "Utility Bill (Proof of Address)"
-                          ? ""
-                          : state.step2.employerName,
-                      companyName:
-                        v === "Utility Bill (Proof of Address)"
-                          ? ""
-                          : state.step2.companyName,
-                    })
-                  }
-                  placeholder="Select document type"
-                  options={[...DOCUMENT_TYPES]}
-                />
-              </div>
-              {(state.step2.selectedDocType ===
-                "Bank Statement (Last 3 Months)" ||
-                state.step2.selectedDocType ===
-                  "Employment Letter or Business registration") && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 animate-fade-in-up">
-                  <div className="flex flex-col gap-1.5">
-                    <label className="text-sm font-medium text-gray-700">
-                      Name of Employer
-                      <span className="text-red-500 ml-0.5">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      value={state.step2.employerName}
-                      onChange={(e) =>
-                        patch("step2", {
-                          ...state.step2,
-                          employerName: e.target.value,
-                        })
-                      }
-                      placeholder="e.g. John Adebayo"
-                      className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-800 placeholder-gray-400 outline-none transition-colors focus:border-[#8B1C53] focus:ring-2 focus:ring-[#8B1C53]/20"
-                    />
-                  </div>
-                  <div className="flex flex-col gap-1.5">
-                    <label className="text-sm font-medium text-gray-700">
-                      Company / Organisation
-                      <span className="text-red-500 ml-0.5">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      value={state.step2.companyName}
-                      onChange={(e) =>
-                        patch("step2", {
-                          ...state.step2,
-                          companyName: e.target.value,
-                        })
-                      }
-                      placeholder="e.g. Zenith Logistics Ltd"
-                      className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-800 placeholder-gray-400 outline-none transition-colors focus:border-[#8B1C53] focus:ring-2 focus:ring-[#8B1C53]/20"
-                    />
-                  </div>
+
+              {errors.uploadedDocs && (
+                <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-xs text-red-600">
+                  {errors.uploadedDocs}
                 </div>
               )}
-              <div
-                className={`rounded-xl border-2 border-dashed transition-colors flex flex-col items-center justify-center gap-2 py-10 ${
-                  state.step2.selectedDocType
-                    ? "border-gray-300 hover:border-[#8B1C53]/50 bg-white cursor-pointer"
-                    : "border-gray-200 bg-gray-50 cursor-not-allowed"
-                }`}
-                onClick={() =>
-                  state.step2.selectedDocType &&
-                  docFileInputRef.current?.click()
-                }
-                onDragOver={(e) => e.preventDefault()}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  const f = e.dataTransfer.files?.[0];
-                  if (f && state.step2.selectedDocType) handleFileSelect(f);
-                }}
-                role="button"
-                aria-label="Upload document"
-                tabIndex={state.step2.selectedDocType ? 0 : -1}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    state.step2.selectedDocType &&
-                      docFileInputRef.current?.click();
+
+              {/* Slot 1: Bank Statement (Last 3 Months) */}
+              <div className={`p-4 rounded-xl border transition-all ${errors.bankStatement ? "border-red-300 bg-red-50/20" : "border-gray-200 bg-gray-50/50"}`}>
+                <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center gap-2">
+                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#8B1C53] text-white text-xs font-bold">1</span>
+                    <span className="text-sm font-medium text-gray-800">Bank Statement (Last 3 Months)</span>
+                    <span className="text-red-500 font-bold">*</span>
+                  </div>
+                  {state.step2.uploadedDocs.some((d) => d.docType === "Bank Statement (Last 3 Months)") && (
+                    <span className="text-xs font-medium text-green-600 flex items-center gap-1 bg-green-50 px-2 py-0.5 rounded-full border border-green-200">
+                      <CheckIcon className="w-3 h-3" /> Attached
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-gray-500 mb-3">
+                  Upload an official e-statement or stamped statement showing your transactions from the past 3 months.
+                </p>
+
+                {(() => {
+                  const doc = state.step2.uploadedDocs.find((d) => d.docType === "Bank Statement (Last 3 Months)");
+                  if (doc) {
+                    return (
+                      <div className="flex items-center justify-between p-3 bg-white rounded-lg border border-gray-200">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <PaperclipIcon />
+                          <div className="min-w-0">
+                            <p className="text-xs font-medium text-gray-800 truncate">{doc.name}</p>
+                            <p className="text-[10px] text-gray-400">{doc.size}</p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => bankStatementInputRef.current?.click()}
+                            className="text-xs text-[#8B1C53] hover:underline font-medium"
+                          >
+                            Replace
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => removeDoc(doc.id)}
+                            className="text-gray-400 hover:text-red-500 transition-colors"
+                            aria-label="Remove bank statement"
+                          >
+                            <TrashIcon />
+                          </button>
+                        </div>
+                      </div>
+                    );
                   }
-                }}
-              >
-                <UploadCloudIcon />
-                <p
-                  className={`text-sm font-medium ${state.step2.selectedDocType ? "text-gray-600" : "text-gray-400"}`}
-                >
-                  {state.step2.selectedDocType
-                    ? "Click or drag a file here"
-                    : "Select a document type to enable upload"}
-                </p>
-                <p className="text-xs text-gray-400">
-                  PDF, JPG, or PNG – up to 10 MB
-                </p>
-                <button
-                  type="button"
-                  disabled={!state.step2.selectedDocType}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    docFileInputRef.current?.click();
-                  }}
-                  className="mt-2 rounded-full bg-[#8B1C53] px-6 py-2 text-sm font-semibold text-white hover:bg-[#7a1848] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                >
-                  Browse
-                </button>
+                  return (
+                    <div
+                      className="border-2 border-dashed border-gray-300 hover:border-[#8B1C53] bg-white rounded-lg p-4 flex flex-col items-center justify-center gap-1 cursor-pointer transition-colors"
+                      onClick={() => bankStatementInputRef.current?.click()}
+                      onDragOver={(e) => e.preventDefault()}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        const f = e.dataTransfer.files?.[0];
+                        if (f) handleFileSelect(f, "Bank Statement (Last 3 Months)");
+                      }}
+                    >
+                      <UploadCloudIcon className="w-6 h-6 text-gray-400" />
+                      <p className="text-xs font-medium text-gray-700">Click or drag bank statement here</p>
+                      <p className="text-[10px] text-gray-400">PDF, JPG, or PNG (up to 10 MB)</p>
+                    </div>
+                  );
+                })()}
+
                 <input
-                  ref={docFileInputRef}
+                  ref={bankStatementInputRef}
                   type="file"
                   accept=".pdf,.jpg,.jpeg,.png"
                   className="hidden"
                   onChange={(e) => {
                     const f = e.target.files?.[0];
-                    if (f) handleFileSelect(f);
+                    if (f) handleFileSelect(f, "Bank Statement (Last 3 Months)");
                   }}
                 />
+                {errors.bankStatement && (
+                  <p className="text-xs text-red-500 mt-1.5">{errors.bankStatement}</p>
+                )}
               </div>
 
-              {errors.uploadedDocs && (
-                <p role="alert" className="text-xs text-red-500">
-                  {errors.uploadedDocs}
+              {/* Slot 2: Utility Bill (Proof of Address) */}
+              <div className={`p-4 rounded-xl border transition-all ${errors.utilityBill ? "border-red-300 bg-red-50/20" : "border-gray-200 bg-gray-50/50"}`}>
+                <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center gap-2">
+                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#8B1C53] text-white text-xs font-bold">2</span>
+                    <span className="text-sm font-medium text-gray-800">Utility Bill (Proof of Address)</span>
+                    <span className="text-red-500 font-bold">*</span>
+                  </div>
+                  {state.step2.uploadedDocs.some((d) => d.docType === "Utility Bill (Proof of Address)") && (
+                    <span className="text-xs font-medium text-green-600 flex items-center gap-1 bg-green-50 px-2 py-0.5 rounded-full border border-green-200">
+                      <CheckIcon className="w-3 h-3" /> Attached
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-gray-500 mb-3">
+                  Upload a recent electricity bill (EKEDC, IKEDC, etc.), waste bill, or water bill showing your residence address.
                 </p>
-              )}
+
+                {(() => {
+                  const doc = state.step2.uploadedDocs.find((d) => d.docType === "Utility Bill (Proof of Address)");
+                  if (doc) {
+                    return (
+                      <div className="flex items-center justify-between p-3 bg-white rounded-lg border border-gray-200">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <PaperclipIcon />
+                          <div className="min-w-0">
+                            <p className="text-xs font-medium text-gray-800 truncate">{doc.name}</p>
+                            <p className="text-[10px] text-gray-400">{doc.size}</p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => utilityBillInputRef.current?.click()}
+                            className="text-xs text-[#8B1C53] hover:underline font-medium"
+                          >
+                            Replace
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => removeDoc(doc.id)}
+                            className="text-gray-400 hover:text-red-500 transition-colors"
+                            aria-label="Remove utility bill"
+                          >
+                            <TrashIcon />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  }
+                  return (
+                    <div
+                      className="border-2 border-dashed border-gray-300 hover:border-[#8B1C53] bg-white rounded-lg p-4 flex flex-col items-center justify-center gap-1 cursor-pointer transition-colors"
+                      onClick={() => utilityBillInputRef.current?.click()}
+                      onDragOver={(e) => e.preventDefault()}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        const f = e.dataTransfer.files?.[0];
+                        if (f) handleFileSelect(f, "Utility Bill (Proof of Address)");
+                      }}
+                    >
+                      <UploadCloudIcon className="w-6 h-6 text-gray-400" />
+                      <p className="text-xs font-medium text-gray-700">Click or drag utility bill here</p>
+                      <p className="text-[10px] text-gray-400">PDF, JPG, or PNG (up to 10 MB)</p>
+                    </div>
+                  );
+                })()}
+
+                <input
+                  ref={utilityBillInputRef}
+                  type="file"
+                  accept=".pdf,.jpg,.jpeg,.png"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) handleFileSelect(f, "Utility Bill (Proof of Address)");
+                  }}
+                />
+                {errors.utilityBill && (
+                  <p className="text-xs text-red-500 mt-1.5">{errors.utilityBill}</p>
+                )}
+              </div>
+
+              {/* Slot 3: Means of Identity */}
+              <div className={`p-4 rounded-xl border transition-all ${errors.identityDoc ? "border-red-300 bg-red-50/20" : "border-gray-200 bg-gray-50/50"}`}>
+                <div className="flex items-center justify-between mb-2">
+                  <div className="flex items-center gap-2">
+                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#8B1C53] text-white text-xs font-bold">3</span>
+                    <span className="text-sm font-medium text-gray-800">Means of Identity</span>
+                    <span className="text-red-500 font-bold">*</span>
+                  </div>
+                  {state.step2.uploadedDocs.some((d) =>
+                    [
+                      "National Identity Card (NIN Slip)",
+                      "Voter's Card",
+                      "Driver's License",
+                      "International Passport",
+                    ].includes(d.docType),
+                  ) && (
+                    <span className="text-xs font-medium text-green-600 flex items-center gap-1 bg-green-50 px-2 py-0.5 rounded-full border border-green-200">
+                      <CheckIcon className="w-3 h-3" /> Attached
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-gray-500 mb-3">
+                  Select your ID type and upload a clear copy of your NIN slip, Voter's Card, Driver's License, or International Passport.
+                </p>
+
+                <div className="mb-3">
+                  <label className="text-xs font-medium text-gray-700 block mb-1">
+                    Select ID Document Type
+                  </label>
+                  <SelectWithChevron
+                    value={
+                      [
+                        "National Identity Card (NIN Slip)",
+                        "Voter's Card",
+                        "Driver's License",
+                        "International Passport",
+                      ].includes(state.step2.selectedDocType)
+                        ? state.step2.selectedDocType
+                        : "National Identity Card (NIN Slip)"
+                    }
+                    onChange={(v) =>
+                      patch("step2", {
+                        ...state.step2,
+                        selectedDocType: v,
+                      })
+                    }
+                    placeholder="Select identity type"
+                    options={[
+                      "National Identity Card (NIN Slip)",
+                      "Voter's Card",
+                      "Driver's License",
+                      "International Passport",
+                    ]}
+                  />
+                </div>
+
+                {(() => {
+                  const doc = state.step2.uploadedDocs.find((d) =>
+                    [
+                      "National Identity Card (NIN Slip)",
+                      "Voter's Card",
+                      "Driver's License",
+                      "International Passport",
+                    ].includes(d.docType),
+                  );
+                  if (doc) {
+                    return (
+                      <div className="flex items-center justify-between p-3 bg-white rounded-lg border border-gray-200">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <PaperclipIcon />
+                          <div className="min-w-0">
+                            <p className="text-xs font-medium text-gray-800 truncate">{doc.name} ({doc.docType})</p>
+                            <p className="text-[10px] text-gray-400">{doc.size}</p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => identityDocInputRef.current?.click()}
+                            className="text-xs text-[#8B1C53] hover:underline font-medium"
+                          >
+                            Replace
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => removeDoc(doc.id)}
+                            className="text-gray-400 hover:text-red-500 transition-colors"
+                            aria-label="Remove identity document"
+                          >
+                            <TrashIcon />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  }
+                  const activeIdType = [
+                    "National Identity Card (NIN Slip)",
+                    "Voter's Card",
+                    "Driver's License",
+                    "International Passport",
+                  ].includes(state.step2.selectedDocType)
+                    ? state.step2.selectedDocType
+                    : "National Identity Card (NIN Slip)";
+                  return (
+                    <div
+                      className="border-2 border-dashed border-gray-300 hover:border-[#8B1C53] bg-white rounded-lg p-4 flex flex-col items-center justify-center gap-1 cursor-pointer transition-colors"
+                      onClick={() => identityDocInputRef.current?.click()}
+                      onDragOver={(e) => e.preventDefault()}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        const f = e.dataTransfer.files?.[0];
+                        if (f) handleFileSelect(f, activeIdType);
+                      }}
+                    >
+                      <UploadCloudIcon className="w-6 h-6 text-gray-400" />
+                      <p className="text-xs font-medium text-gray-700">Click or drag {activeIdType} here</p>
+                      <p className="text-[10px] text-gray-400">PDF, JPG, or PNG (up to 10 MB)</p>
+                    </div>
+                  );
+                })()}
+
+                <input
+                  ref={identityDocInputRef}
+                  type="file"
+                  accept=".pdf,.jpg,.jpeg,.png"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    const activeIdType = [
+                      "National Identity Card (NIN Slip)",
+                      "Voter's Card",
+                      "Driver's License",
+                      "International Passport",
+                    ].includes(state.step2.selectedDocType)
+                      ? state.step2.selectedDocType
+                      : "National Identity Card (NIN Slip)";
+                    if (f) handleFileSelect(f, activeIdType);
+                  }}
+                />
+                {errors.identityDoc && (
+                  <p className="text-xs text-red-500 mt-1.5">{errors.identityDoc}</p>
+                )}
+              </div>
             </div>
             {state.step2.uploadedDocs.length > 0 && (
               <div className="flex flex-col gap-2">
