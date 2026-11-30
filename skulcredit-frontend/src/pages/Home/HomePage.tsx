@@ -686,14 +686,18 @@ const HomePage: React.FC = () => {
                       className="flex items-center gap-12 flex-shrink-0"
                     >
                       {[
-                        "336255632_705501197985278_7764329688078938542_n.jpg",
-                        "images (1).jpg",
-                        "images.jpg",
-                      ].map((img, j) => (
+                        { img: "336255632_705501197985278_7764329688078938542_n.jpg", name: "Gulf Flower Schools" },
+                        { img: "images (1).jpg", name: "Dothan Comprehensive Schools" },
+                        { img: "images.jpg", name: "Foster Prime Schools" },
+                        { img: "WhatsApp Image 2026-03-23 at 20.48.59.jpeg", name: "Loral International Schools" },
+                        { img: "WhatsApp Image 2026-03-23 at 20.50.06.jpeg", name: "St Jude's Private Schools" },
+                        { img: "WhatsApp Image 2026-03-23 at 20.55.55.jpeg", name: "Gracewood International Schools" },
+                        { img: "starts.jpeg", name: "Starts international college" },
+                      ].map((s, j) => (
                         <img
                           key={j}
-                          src={`schools/${img}`}
-                          alt="Partner School"
+                          src={`schools/${s.img}`}
+                          alt={s.name}
                           className="h-24 w-auto object-contain mix-blend-multiply rounded-[2rem] flex-shrink-0"
                         />
                       ))}
