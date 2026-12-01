@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icon from '../Icon';
 
-type ActiveView = 'home' | 'schools';
+type ActiveView = 'home' | 'schools' | 'company';
 
 interface PublicNavProps {
   activeView: ActiveView;
@@ -45,8 +45,8 @@ const PublicNav: React.FC<PublicNavProps> = ({ activeView, onSetView, onScrollTo
             <button onClick={() => onScrollTo('how-it-works')} className="text-sm font-medium text-slate-600 hover:text-rose-900 transition-colors relative group">
               How it works <span className="absolute -bottom-1 left-0 w-full h-[2px] bg-rose-900 scale-x-0 group-hover:scale-x-100 transition-transform origin-left" />
             </button>
-            <button onClick={() => onScrollTo('about')} className="text-sm font-medium text-slate-600 hover:text-rose-900 transition-colors relative group">
-              About us <span className="absolute -bottom-1 left-0 w-full h-[2px] bg-rose-900 scale-x-0 group-hover:scale-x-100 transition-transform origin-left" />
+            <button onClick={() => onSetView('company')} className={linkCls('company')}>
+              About us <span className={indicator('company')} />
             </button>
             <button onClick={() => onScrollTo('faq')} className="text-sm font-medium text-slate-600 hover:text-rose-900 transition-colors relative group">
               FAQ <span className="absolute -bottom-1 left-0 w-full h-[2px] bg-rose-900 scale-x-0 group-hover:scale-x-100 transition-transform origin-left" />
@@ -81,7 +81,7 @@ const PublicNav: React.FC<PublicNavProps> = ({ activeView, onSetView, onScrollTo
           <button onClick={() => { onSetView('home'); setMobileOpen(false); }} className="text-lg font-bold text-slate-900 text-left">For parent</button>
           <button onClick={() => { onSetView('schools'); setMobileOpen(false); }} className="text-lg font-bold text-slate-900 text-left">For schools</button>
           <button onClick={() => { onScrollTo('how-it-works'); setMobileOpen(false); }} className="text-lg font-semibold text-slate-600 text-left">How it works</button>
-          <button onClick={() => { onScrollTo('about'); setMobileOpen(false); }} className="text-lg font-semibold text-slate-600 text-left">About us</button>
+          <button onClick={() => { onSetView('company'); setMobileOpen(false); }} className="text-lg font-bold text-slate-900 text-left">About us</button>
           <button onClick={() => { onScrollTo('faq'); setMobileOpen(false); }} className="text-lg font-semibold text-slate-600 text-left">FAQ</button>
           <div className="h-px bg-slate-100 my-1" />
           <Link to="/auth" onClick={() => setMobileOpen(false)} className="w-full py-3.5 bg-rose-900 text-white rounded-xl font-bold text-base text-center">

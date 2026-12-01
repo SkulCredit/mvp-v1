@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import Icon from "../../components/Icon";
 import { PublicNav, PublicFooter } from "../../components/layout";
 
-type ActiveView = "home" | "schools";
+type ActiveView = "home" | "schools" | "company";
 type WaitlistType = "parent" | "school";
 type WaitlistStatus = "loading" | "success" | "error" | null;
 
@@ -143,6 +143,11 @@ const HomePage: React.FC = () => {
     return () => els.forEach((el) => observer.unobserve(el));
   }, [activeView]);
 
+  const handleSetView = (view: ActiveView) => {
+    setActiveView(view);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   const scrollToSection = (id: string) => {
     setActiveView("home");
     setTimeout(
@@ -174,7 +179,7 @@ const HomePage: React.FC = () => {
     <>
       <PublicNav
         activeView={activeView}
-        onSetView={setActiveView}
+        onSetView={handleSetView}
         onScrollTo={scrollToSection}
       />
       <main className="pb-0">
@@ -608,6 +613,202 @@ const HomePage: React.FC = () => {
                     ))}
                   </div>
                 ))}
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <div className={activeView === "company" ? "block" : "hidden"}>
+          <section className="pt-28 pb-16 sm:pt-40 sm:pb-24 bg-white relative z-20 overflow-hidden">
+            <div className="container mx-auto px-4 md:px-6 max-w-7xl relative z-10">
+              <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-16 reveal">
+                <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-extrabold text-slate-900 mb-4 sm:mb-6 tracking-tight leading-tight">
+                  Making Education Financially Accessible
+                </h1>
+                <p className="text-base sm:text-lg text-slate-600 leading-relaxed font-medium">
+                  SkulCredit is Africa&apos;s education financing infrastructure built to remove the burden of upfront tuition. We partner with schools, financial institutions and technology providers to make education accessible through structured payment solutions while improving school cash flow and sustainability.
+                </p>
+              </div>
+
+              {/* Mission & Vision */}
+              <div className="grid md:grid-cols-2 gap-6 sm:gap-8 mb-16 sm:mb-20">
+                <div className="bg-slate-50 p-7 sm:p-10 rounded-3xl sm:rounded-[2.5rem] shadow-card border border-slate-100 reveal-left flex flex-col justify-center text-center hover:-translate-y-2 transition-transform duration-500">
+                  <div className="w-14 h-14 sm:w-16 sm:h-16 bg-rose-100 rounded-2xl flex items-center justify-center text-rose-900 mx-auto mb-4 sm:mb-6">
+                    <Icon name="target" className="w-7 h-7 sm:w-8 sm:h-8" />
+                  </div>
+                  <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900 mb-3 sm:mb-4">Mission</h3>
+                  <p className="text-sm sm:text-base text-slate-500 leading-relaxed font-medium">
+                    Enable every child to stay in school through accessible financing.
+                  </p>
+                </div>
+                <div className="bg-slate-50 p-7 sm:p-10 rounded-3xl sm:rounded-[2.5rem] shadow-card border border-slate-100 reveal-right flex flex-col justify-center text-center hover:-translate-y-2 transition-transform duration-500">
+                  <div className="w-14 h-14 sm:w-16 sm:h-16 bg-rose-100 rounded-2xl flex items-center justify-center text-rose-900 mx-auto mb-4 sm:mb-6">
+                    <Icon name="eye" className="w-7 h-7 sm:w-8 sm:h-8" />
+                  </div>
+                  <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900 mb-3 sm:mb-4">Vision</h3>
+                  <p className="text-sm sm:text-base text-slate-500 leading-relaxed font-medium">
+                    Become Africa&apos;s leading education financing infrastructure.
+                  </p>
+                </div>
+              </div>
+
+              {/* The Challenge & Solution */}
+              <div className="mb-16 sm:mb-20">
+                <h3 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-8 sm:mb-10 text-center reveal">
+                  The Challenge &amp; Our Solution
+                </h3>
+                <div className="grid lg:grid-cols-2 gap-8 sm:gap-12 items-center">
+                  <div className="space-y-4 sm:space-y-6 reveal-left">
+                    {[
+                      {
+                        icon: "alert-circle",
+                        title: "Lump-Sum Debt",
+                        desc: "Millions of families struggle with large upfront tuition payments, causing immense financial stress.",
+                      },
+                      {
+                        icon: "trending-down",
+                        title: "Delayed Revenue",
+                        desc: "Schools experience inconsistent cash flow, affecting teacher salaries and critical operations.",
+                      },
+                      {
+                        icon: "x-circle",
+                        title: "Accessibility",
+                        desc: "Traditional lending products are slow, complex and inaccessible to those who need them most.",
+                      },
+                    ].map((c, idx) => (
+                      <div key={idx} className="bg-slate-50 p-5 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-100 shadow-sm flex items-start gap-4 transition-transform hover:-translate-y-1">
+                        <div className="mt-1 text-rose-600 shrink-0">
+                          <Icon name={c.icon} className="w-5 h-5 sm:w-6 sm:h-6" />
+                        </div>
+                        <div>
+                          <h4 className="font-bold text-slate-900 text-sm sm:text-base">{c.title}</h4>
+                          <p className="text-slate-500 text-xs sm:text-sm mt-1 leading-relaxed">{c.desc}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="bg-rose-900 rounded-3xl sm:rounded-[2.5rem] p-7 sm:p-8 md:p-10 text-white shadow-[0_20px_50px_-12px_rgba(136,19,55,0.4)] reveal-right border border-rose-800">
+                    <h4 className="text-2xl sm:text-3xl font-extrabold mb-3 sm:mb-4">Our Solution</h4>
+                    <p className="text-rose-100 text-sm sm:text-base mb-6 sm:mb-8 font-medium leading-relaxed">
+                      SkulCredit pays schools upfront while parents repay through monthly instalments.
+                    </p>
+                    <ul className="space-y-5 sm:space-y-6">
+                      {[
+                        { icon: "shield-check", title: "Secure Ecosystem", desc: "A unified fintech hub connecting schools, parents, and partners." },
+                        { icon: "users", title: "For Parents", desc: "Flexible repayments & zero financial stress." },
+                        { icon: "building", title: "For Schools", desc: "Instant liquidity & operational sustainability." },
+                      ].map((s, idx) => (
+                        <li key={idx} className="flex items-start gap-4">
+                          <div className="mt-1 text-rose-300 shrink-0">
+                            <Icon name={s.icon} className="w-5 h-5 sm:w-6 sm:h-6" />
+                          </div>
+                          <div>
+                            <h5 className="font-bold text-base sm:text-lg">{s.title}</h5>
+                            <p className="text-rose-200 text-xs sm:text-sm mt-1">{s.desc}</p>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              </div>
+
+              {/* Business Model */}
+              <div className="mb-16 sm:mb-24">
+                <div className="text-center mb-10 sm:mb-12 reveal">
+                  <h3 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-3 sm:mb-4">Business Model</h3>
+                  <p className="text-sm sm:text-base text-slate-500 font-medium">
+                    Massive Recurring Financial Ecosystem. Scalable B2B2C Infrastructure.
+                  </p>
+                  <div className="flex flex-wrap justify-center gap-3 sm:gap-4 mt-5 sm:mt-6">
+                    <span className="px-4 sm:px-5 py-1.5 sm:py-2 bg-rose-50 rounded-full text-xs sm:text-sm font-bold text-rose-900 shadow-sm border border-rose-100">
+                      12M+ PRIVATE STUDENTS
+                    </span>
+                    <span className="px-4 sm:px-5 py-1.5 sm:py-2 bg-rose-50 rounded-full text-xs sm:text-sm font-bold text-rose-900 shadow-sm border border-rose-100">
+                      3 CYCLES / YEAR
+                    </span>
+                  </div>
+                </div>
+                <div className="grid md:grid-cols-3 gap-6 sm:gap-8">
+                  {[
+                    { num: "01", title: "Schools", desc: "Receive tuition fees instantly at the start of the term, securing revenue." },
+                    { num: "02", title: "Parents", desc: "Repay monthly via our automated digital platform over the term." },
+                    { num: "03", title: "Revenue", desc: "SkulCredit earns service and transaction fees while managing the ecosystem." },
+                  ].map((b, idx) => (
+                    <div key={idx} className={`bg-slate-50 p-7 sm:p-8 rounded-3xl border border-slate-100 shadow-card text-center reveal-scale delay-${(idx + 1) * 100} hover:-translate-y-2 transition-transform`}>
+                      <div className="text-5xl sm:text-6xl font-black text-rose-50 mb-3 sm:mb-4 tracking-tighter">{b.num}</div>
+                      <h4 className="text-lg sm:text-xl font-bold text-slate-900 mb-2 sm:mb-3">{b.title}</h4>
+                      <p className="text-slate-500 text-xs sm:text-sm leading-relaxed">{b.desc}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Technology & Status */}
+              <div className="grid lg:grid-cols-2 gap-12 sm:gap-16 mb-16 sm:mb-24 items-center">
+                <div className="reveal-left">
+                  <h3 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-6 sm:mb-8">Status &amp; Timeline 2026</h3>
+                  <ul className="space-y-4 sm:space-y-5">
+                    {[
+                      "Pilot Launch",
+                      "Pilot Schools Onboarded",
+                      "API Integrations Underway",
+                      "Strategic Banking Partnerships",
+                      "Lending Infrastructure Ready",
+                    ].map((statusItem, idx) => (
+                      <li key={idx} className="flex items-center gap-4 text-sm sm:text-base text-slate-700 font-medium bg-slate-50 p-4 rounded-2xl shadow-sm border border-slate-100">
+                        <Icon name="check-circle" className="w-5 h-5 sm:w-6 sm:h-6 text-green-500 shrink-0" /> {statusItem}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <div className="reveal-right">
+                  <h3 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-6 sm:mb-8">Technology</h3>
+                  <div className="grid grid-cols-2 gap-4 sm:gap-6">
+                    {[
+                      { icon: "code", title: "Secure APIs", desc: "Seamless connectivity for financial partners." },
+                      { icon: "cpu", title: "Automated Scoring", desc: "Automated scoring and risk management." },
+                      { icon: "layout-dashboard", title: "Dashboards", desc: "Elegant interface for monthly tracking." },
+                      { icon: "lock", title: "Security", desc: "End-to-end encryption and enterprise safety." },
+                    ].map((t, idx) => (
+                      <div key={idx} className="bg-slate-50 p-5 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-100 shadow-sm hover:shadow-md transition-shadow">
+                        <div className="w-10 h-10 sm:w-12 sm:h-12 bg-rose-50 rounded-xl flex items-center justify-center text-rose-900 mb-3 sm:mb-4">
+                          <Icon name={t.icon} className="w-5 h-5 sm:w-6 sm:h-6" />
+                        </div>
+                        <h4 className="font-bold text-slate-900 text-sm sm:text-base">{t.title}</h4>
+                        <p className="text-xs text-slate-500 mt-1.5 sm:mt-2 leading-relaxed">{t.desc}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Executive Team */}
+              <div className="text-center reveal">
+                <h3 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-3 sm:mb-4">Executive Team</h3>
+                <p className="text-sm sm:text-base text-slate-500 mb-10 sm:mb-16">
+                  The minds behind SkulCredit&apos;s infrastructure.
+                </p>
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-x-6 gap-y-10 sm:gap-y-12">
+                  {[
+                    { name: "Olatunbosun Raji", role: "FOUNDER & CEO", initials: "OR" },
+                    { name: "Venkat Sai", role: "LEAD – PRODUCT & TECH", initials: "VS" },
+                    { name: "Adefemi Bello", role: "PRODUCT DESIGN", initials: "AB" },
+                    { name: "Funminiyi Ogunmakin", role: "DATABASE MANAGEMENT", initials: "FO" },
+                    { name: "David Akpele", role: "ENGINEERING", initials: "DA" },
+                  ].map((m, idx) => (
+                    <div key={idx} className="group">
+                      <div className="w-24 h-24 sm:w-32 sm:h-32 md:w-36 md:h-36 rounded-full mx-auto mb-4 sm:mb-5 bg-[#881337] text-white flex items-center justify-center text-2xl sm:text-3xl font-bold border-4 border-white shadow-xl group-hover:scale-105 group-hover:border-rose-100 transition-all duration-300">
+                        {m.initials}
+                      </div>
+                      <h4 className="font-bold text-slate-900 text-sm sm:text-lg">{m.name}</h4>
+                      <p className="text-[10px] sm:text-xs font-black text-rose-600 uppercase tracking-widest mt-1.5 sm:mt-2">
+                        {m.role}
+                      </p>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
           </section>
