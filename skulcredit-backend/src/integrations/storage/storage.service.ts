@@ -20,7 +20,9 @@ export interface LocalUploadResult {
   public_id: string; // relative file path stored for later deletion
 }
 
-const UPLOADS_DIR = path.resolve(process.cwd(), env.uploads.dir ?? "uploads");
+const UPLOADS_DIR = process.env.VERCEL
+  ? path.resolve("/tmp", env.uploads.dir ?? "uploads")
+  : path.resolve(process.cwd(), env.uploads.dir ?? "uploads");
 
 /** Extract a safe file extension from the original filename or mimetype. */
 function getExtension(originalName: string, mimetype: string): string {
@@ -105,7 +107,8 @@ class LocalStorageService {
   async deleteFile(publicId: string): Promise<void> {
     // public_id is a relative path like "uploads/documents/abc123.jpg"
     // or a legacy Cloudinary public_id (which won't exist locally — just skip)
-    const fullPath = path.resolve(process.cwd(), publicId);
+    const baseDir = path.dirname(UPLOADS_DIR);
+    const fullPath = path.resolve(baseDir, publicId);
 
     // Safety check: only delete files within the uploads directory
     const normalizedUploads = path.resolve(UPLOADS_DIR, "..");

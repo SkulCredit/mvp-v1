@@ -96,10 +96,14 @@ app.get("/api/v1/docs.json", (req, res) => {
 
 app.use("/api/v1", routes);
 
+const uploadsStaticDir = process.env.VERCEL
+  ? path.resolve("/tmp", env.uploads.dir)
+  : path.resolve(process.cwd(), env.uploads.dir);
+
 // Serve uploaded files from the local uploads directory
 app.use(
   "/uploads",
-  express.static(path.resolve(process.cwd(), env.uploads.dir), {
+  express.static(uploadsStaticDir, {
     dotfiles: "deny",
     index: false,
   }),
