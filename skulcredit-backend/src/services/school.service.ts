@@ -810,7 +810,11 @@ class SchoolService {
       const parentUser = await this._getParentUser(application.parentId);
       if (parentUser?.email) {
         const amountFmt   = formatNaira(application.amountRequested);
-        const frontendUrl = process.env.FRONTEND_URL ?? "http://localhost:3000";
+    const frontendUrl =
+      process.env.FRONTEND_URL ??
+      (process.env.NODE_ENV === "production" || process.env.VERCEL
+        ? "https://getskulcreditng.com"
+        : "http://localhost:3000");
         const parentRecord = await ParentRepository.findOne({ id: application.parentId });
         emailService.sendDisbursementConfirmed({
           email:           parentUser.email,
@@ -912,7 +916,11 @@ class SchoolService {
     const parent = await ParentRepository.findOne({ id: application.parentId });
     if (!parent) return;
 
-    const frontendUrl = process.env.FRONTEND_URL ?? "http://localhost:3000";
+    const frontendUrl =
+      process.env.FRONTEND_URL ??
+      (process.env.NODE_ENV === "production" || process.env.VERCEL
+        ? "https://getskulcreditng.com"
+        : "http://localhost:3000");
     const serviceChargeLink = `${frontendUrl}/parent/service-charge?applicationId=${application.id}`;
     const serviceCharge = application.serviceChargeAmount
       ? formatNaira(application.serviceChargeAmount)

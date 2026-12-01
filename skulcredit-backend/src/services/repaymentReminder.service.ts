@@ -125,7 +125,11 @@ async function _notifyParent(
   const user = await UserRepository.findById(parent.userId);
   if (!user?.email) return;
 
-  const frontendUrl = process.env.FRONTEND_URL ?? "http://localhost:3000";
+  const frontendUrl =
+    process.env.FRONTEND_URL ??
+    (process.env.NODE_ENV === "production" || process.env.VERCEL
+      ? "https://getskulcreditng.com"
+      : "http://localhost:3000");
   const repaymentUrl = `${frontendUrl}/parent/repayment`;
   const amountFmt  = formatNaira(opts.schedule.totalAmount);
   const dueDateFmt = formatDate(opts.schedule.dueDate);

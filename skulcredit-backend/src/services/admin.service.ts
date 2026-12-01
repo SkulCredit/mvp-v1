@@ -2383,7 +2383,11 @@ class AdminService {
       rejectionNote: null,
     } as never)) as any;
 
-    const frontendUrl = process.env.FRONTEND_URL ?? "http://localhost:3000";
+    const frontendUrl =
+      process.env.FRONTEND_URL ??
+      (process.env.NODE_ENV === "production" || process.env.VERCEL
+        ? "https://getskulcreditng.com"
+        : "http://localhost:3000");
     return {
       id: link.id,
       token,
@@ -2541,7 +2545,11 @@ class AdminService {
     const parentEmail = app.parent?.user?.email;
     if (!parentEmail) return;
 
-    const frontendUrl = process.env.FRONTEND_URL ?? "http://localhost:3000";
+    const frontendUrl =
+      process.env.FRONTEND_URL ??
+      (process.env.NODE_ENV === "production" || process.env.VERCEL
+        ? "https://getskulcreditng.com"
+        : "http://localhost:3000");
 
     await emailService.sendServiceCharge({
       email: parentEmail,

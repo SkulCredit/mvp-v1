@@ -1754,7 +1754,11 @@ class ParentService {
     const { application, catalogSchool, partnerSchool, student, parent } = args;
 
     const amountFormatted = formatNaira(application.amountRequested);
-    const frontendUrl = process.env.FRONTEND_URL ?? "http://localhost:3000";
+    const frontendUrl =
+      process.env.FRONTEND_URL ??
+      (process.env.NODE_ENV === "production" || process.env.VERCEL
+        ? "https://getskulcreditng.com"
+        : "http://localhost:3000");
 
     const applicationDetailsHtml = `
       <table style="width:100%;border-collapse:collapse;margin:16px 0">
