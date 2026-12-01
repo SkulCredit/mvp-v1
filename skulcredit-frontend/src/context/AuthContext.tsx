@@ -142,6 +142,15 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
       const cachedUser = userStorage.get<AuthUser>();
       if (cachedUser) setUser(cachedUser);
 
+      const path = window.location.pathname;
+      const isPublicLandingOrAuth =
+        path === "/" || path.startsWith("/auth") || path === "/school/onboarding";
+
+      if (!cachedUser && !tokenStorage.getAccess() && isPublicLandingOrAuth) {
+        setSessionState("unauthenticated");
+        return;
+      }
+
       try {
         const { accessToken } = await authService.refreshTokens();
         tokenStorage.setAccess(accessToken);

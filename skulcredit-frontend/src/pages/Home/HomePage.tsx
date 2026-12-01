@@ -188,14 +188,14 @@ const HomePage: React.FC = () => {
             <div className="container mx-auto px-4 md:px-6 max-w-7xl relative z-10">
               <div className="text-center max-w-4xl mx-auto mb-8 sm:mb-12 space-y-4 sm:space-y-6">
                 <h1
-                  className="text-3xl sm:text-5xl md:text-7xl lg:text-8xl font-extrabold text-slate-900 tracking-tight leading-[1.08] animate-fade-in-up opacity-0"
+                  className="text-4xl sm:text-5xl md:text-7xl lg:text-8xl font-extrabold text-slate-900 tracking-tight leading-[1.08] animate-fade-in-up opacity-0"
                   style={{ animationDelay: "0.1s" }}
                 >
                   Education First, <br />
                   <span className="text-[#881337]">Payment Made Easy.</span>
                 </h1>
                 <p
-                  className="text-sm sm:text-lg md:text-xl text-slate-500 max-w-2xl mx-auto animate-fade-in-up opacity-0 px-2"
+                  className="text-base sm:text-lg md:text-xl text-slate-500 max-w-2xl mx-auto animate-fade-in-up opacity-0 px-2"
                   style={{ animationDelay: "0.3s" }}
                 >
                   SkulCredit helps parents cover school fees instantly. We pay
@@ -555,7 +555,9 @@ const HomePage: React.FC = () => {
                     <img
                       src="founder.png"
                       alt="Founder"
-                      className="rounded-2xl sm:rounded-[2.8rem] object-cover h-[320px] sm:h-[500px] w-full lg:w-[450px] bg-slate-50"
+                      loading="lazy"
+                      decoding="async"
+                      className="rounded-2xl sm:rounded-[2.8rem] object-cover object-top h-[380px] sm:h-[500px] w-full lg:w-[450px] bg-slate-50"
                     />
                     <div className="absolute -bottom-4 -left-2 sm:-bottom-6 sm:-left-6 bg-white p-3 sm:p-6 rounded-2xl sm:rounded-3xl shadow-xl border border-slate-100 animate-float-delayed flex items-center gap-3 sm:gap-4">
                       <div className="w-9 h-9 sm:w-12 sm:h-12 bg-green-100 rounded-full flex items-center justify-center text-green-600">

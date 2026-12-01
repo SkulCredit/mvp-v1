@@ -14,6 +14,16 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react()],
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks: {
+            "react-vendor": ["react", "react-dom", "react-router-dom"],
+            "recharts-vendor": ["recharts"],
+          },
+        },
+      },
+    },
     optimizeDeps: {
       // Pre-bundle lodash so Vite converts it from CJS to ESM before the build step
       include: ["lodash"],
