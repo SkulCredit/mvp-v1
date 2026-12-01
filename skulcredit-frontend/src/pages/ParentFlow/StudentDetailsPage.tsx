@@ -1777,6 +1777,17 @@ const StudentDetailsPage: React.FC = () => {
   );
 
   useEffect(() => {
+    apiClient
+      .get<{ data: { kycStatus: string } }>("/parents/eligibility-status")
+      .then(({ data }) => {
+        if (data.data?.kycStatus !== "approved") {
+          navigate("/parent/eligibility", { replace: true });
+        }
+      })
+      .catch(() => {});
+  }, [navigate]);
+
+  useEffect(() => {
     // Fetch the active term and all applications concurrently, then compute
     // which students already have a non-cancelled/rejected application within
     // the real portal window.
@@ -2217,7 +2228,7 @@ const StudentDetailsPage: React.FC = () => {
             selectedId={selectedChildId}
             onSelect={setSelectedChildId}
             blockedStudentIds={blockedStudentIds}
-            onAddNew={() => navigate("/parent/settings")}
+            onAddNew={() => navigate("/parent/settings?addStudent=true")}
           />
         )}
 

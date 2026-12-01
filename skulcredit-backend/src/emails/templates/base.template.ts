@@ -11,6 +11,10 @@ const BRAND_LIGHT_BG   = '#fdf4f7';
 const BRAND_LIGHT_BORDER = '#f5dde7';
 const BRAND_MUTED      = '#9b3060';
 
+const LIVE_BASE_URL = (process.env.FRONTEND_URL && !process.env.FRONTEND_URL.includes('localhost'))
+  ? process.env.FRONTEND_URL.replace(/\/$/, '')
+  : 'https://getskulcreditng.com';
+
 export { BRAND_COLOR, BRAND_COLOR_DARK, BRAND_LIGHT_BG, BRAND_LIGHT_BORDER, BRAND_MUTED };
 
 export function emailLayout(opts: {
@@ -36,7 +40,8 @@ export function emailLayout(opts: {
 
         <!-- Header -->
         <tr><td style="background-color:${headerBg};border-radius:12px 12px 0 0;padding:28px 32px;text-align:center">
-          <h1 style="margin:0;color:#ffffff;font-size:26px;font-weight:700;letter-spacing:0.5px">Skulcredit</h1>
+          <img src="${LIVE_BASE_URL}/logo_white.png" alt="SkulCredit" style="height:36px;width:auto;display:block;margin:0 auto 10px" />
+          <h1 style="margin:0;color:#ffffff;font-size:22px;font-weight:700;letter-spacing:0.5px">${opts.headerTitle}</h1>
           ${opts.headerSubtitle ? `<p style="margin:6px 0 0;color:#f0c4d8;font-size:14px;font-weight:400">${opts.headerSubtitle}</p>` : ''}
         </td></tr>
 
@@ -53,9 +58,7 @@ export function emailLayout(opts: {
                 <table cellpadding="0" cellspacing="0">
                   <tr>
                     <td style="padding-right:8px;vertical-align:middle">
-                      <div style="width:28px;height:28px;background-color:${BRAND_COLOR};border-radius:4px;text-align:center;line-height:28px;display:inline-block">
-                        <span style="color:#fff;font-size:14px;font-weight:700">S</span>
-                      </div>
+                      <img src="${LIVE_BASE_URL}/skulcredit-icon.png" alt="SkulCredit" width="28" height="28" style="border-radius:4px;display:block" />
                     </td>
                     <td style="vertical-align:middle">
                       <span style="font-size:13px;font-weight:700;color:${BRAND_COLOR}">Skulcredit</span><br>

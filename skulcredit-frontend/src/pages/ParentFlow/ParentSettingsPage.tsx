@@ -1,4 +1,5 @@
-﻿import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import apiClient from "../../services/apiClient";
 import {
@@ -473,6 +474,7 @@ const ParentSettingsPage: React.FC = () => {
     termName: "",
   });
 
+  const [searchParams, setSearchParams] = useSearchParams();
   const [savingPersonal, setSavingPersonal] = useState(false);
   const [savingStudent, setSavingStudent] = useState(false);
   const [deletingStudentLoading, setDeletingStudentLoading] = useState(false);
@@ -505,6 +507,14 @@ const ParentSettingsPage: React.FC = () => {
   const email = profile?.user?.email ?? user?.email ?? "—";
   const phone = profile?.user?.phoneNumber ?? user?.phoneNumber ?? "—";
   const photoUrl = profile?.profilePhotoUrl ?? null;
+
+  useEffect(() => {
+    if (searchParams.get("addStudent") === "true") {
+      openAddStudent();
+      searchParams.delete("addStudent");
+      setSearchParams(searchParams, { replace: true });
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     const fetchProfile = async () => {

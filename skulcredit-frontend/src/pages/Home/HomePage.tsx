@@ -38,7 +38,7 @@ const FAQ_ITEMS = [
   },
   {
     q: "If I can not find my child's school in the list, what do I do?",
-    a: "Click on 'Can't find school' on the school options and add your school's details and we will onboard them in 48hrs accordingly.",
+    a: "Click on 'Can't find school' on the school options and add your school's details. Our team will reach out to onboard them—onboarding timelines depend on the school's management response.",
   },
   {
     q: "Are all schools partnered with SkulCredit?",
@@ -180,22 +180,22 @@ const HomePage: React.FC = () => {
       <main className="pb-0">
         <div className={activeView === "home" ? "block" : "hidden"}>
           {/* Hero */}
-          <section className="relative pt-32 pb-24 lg:pt-40 lg:pb-32 overflow-hidden">
+          <section className="relative pt-24 pb-12 sm:pt-32 sm:pb-20 lg:pt-40 lg:pb-32 overflow-hidden">
             <div className="absolute inset-0 bg-grid-pattern opacity-[0.6] pointer-events-none" />
-            <div className="absolute top-20 left-10 w-96 h-96 bg-rose-200/40 rounded-full blur-[120px] animate-pulse-slow" />
-            <div className="absolute bottom-20 right-10 w-96 h-96 bg-indigo-100/50 rounded-full blur-[120px] animate-pulse-slow delay-1000" />
+            <div className="absolute top-20 left-10 w-64 sm:w-96 h-64 sm:h-96 bg-rose-200/40 rounded-full blur-[120px] animate-pulse-slow" />
+            <div className="absolute bottom-20 right-10 w-64 sm:w-96 h-64 sm:h-96 bg-indigo-100/50 rounded-full blur-[120px] animate-pulse-slow delay-1000" />
 
             <div className="container mx-auto px-4 md:px-6 max-w-7xl relative z-10">
-              <div className="text-center max-w-4xl mx-auto mb-12 space-y-6">
+              <div className="text-center max-w-4xl mx-auto mb-8 sm:mb-12 space-y-4 sm:space-y-6">
                 <h1
-                  className="text-5xl md:text-7xl lg:text-8xl font-extrabold text-slate-900 tracking-tight leading-[1.05] animate-fade-in-up opacity-0"
+                  className="text-3xl sm:text-5xl md:text-7xl lg:text-8xl font-extrabold text-slate-900 tracking-tight leading-[1.08] animate-fade-in-up opacity-0"
                   style={{ animationDelay: "0.1s" }}
                 >
                   Education First, <br />
                   <span className="text-[#881337]">Payment Made Easy.</span>
                 </h1>
                 <p
-                  className="text-lg md:text-xl text-slate-500 max-w-2xl mx-auto animate-fade-in-up opacity-0"
+                  className="text-sm sm:text-lg md:text-xl text-slate-500 max-w-2xl mx-auto animate-fade-in-up opacity-0 px-2"
                   style={{ animationDelay: "0.3s" }}
                 >
                   SkulCredit helps parents cover school fees instantly. We pay
@@ -209,16 +209,16 @@ const HomePage: React.FC = () => {
                 className="max-w-4xl mx-auto animate-fade-in-up opacity-0 relative"
                 style={{ animationDelay: "0.5s" }}
               >
-                <div className="relative z-10 bg-white/80 backdrop-blur-md rounded-[3rem] p-4 border border-white shadow-calculator">
-                  <div className="bg-white rounded-[2.5rem] p-8 md:p-14 border border-slate-100 relative overflow-hidden">
-                    <div className="grid lg:grid-cols-2 gap-16 items-start">
-                      <div className="space-y-12">
+                <div className="relative z-10 bg-white/80 backdrop-blur-md rounded-3xl sm:rounded-[3rem] p-2 sm:p-4 border border-white shadow-calculator">
+                  <div className="bg-white rounded-2xl sm:rounded-[2.5rem] p-5 sm:p-8 md:p-14 border border-slate-100 relative overflow-hidden">
+                    <div className="grid lg:grid-cols-2 gap-8 sm:gap-12 lg:gap-16 items-start">
+                      <div className="space-y-8 sm:space-y-12">
                         <div>
-                          <div className="flex justify-between items-end mb-6">
-                            <label className="text-xs font-bold text-slate-400 uppercase tracking-widest">
+                          <div className="flex justify-between items-end mb-4 sm:mb-6">
+                            <label className="text-[11px] sm:text-xs font-bold text-slate-400 uppercase tracking-widest">
                               I want to borrow
                             </label>
-                            <div className="text-4xl font-extrabold text-slate-900 tracking-tighter">
+                            <div className="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tighter">
                               ₦ {borrowAmount.toLocaleString()}
                             </div>
                           </div>
@@ -233,20 +233,20 @@ const HomePage: React.FC = () => {
                               className="range-slider relative z-20 w-full"
                             />
                           </div>
-                          <div className="flex justify-between text-xs text-slate-400 font-bold mt-3">
+                          <div className="flex justify-between text-xs text-slate-400 font-bold mt-2 sm:mt-3">
                             <span>₦50k</span>
                             <span>₦1M+</span>
                           </div>
                         </div>
                         <div>
-                          <label className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-4 block">
+                          <label className="text-[11px] sm:text-xs font-bold text-slate-400 uppercase tracking-widest mb-3 sm:mb-4 block">
                             Repayment Period
                           </label>
-                          <div className="flex gap-4">
+                          <div className="flex gap-3 sm:gap-4">
                             <button
                               type="button"
                               onClick={() => setRepaymentMonths(3)}
-                              className={`flex-1 py-4 rounded-2xl border font-bold text-sm transition-all ${
+                              className={`flex-1 py-3 sm:py-4 rounded-xl sm:rounded-2xl border font-bold text-xs sm:text-sm transition-all ${
                                 repaymentMonths === 3
                                   ? "border-rose-600 bg-rose-50 text-rose-900 shadow-sm"
                                   : "border-slate-200 bg-white text-slate-500 hover:border-slate-300"
@@ -257,7 +257,7 @@ const HomePage: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => setRepaymentMonths(4)}
-                              className={`flex-1 py-4 rounded-2xl border font-bold text-sm transition-all ${
+                              className={`flex-1 py-3 sm:py-4 rounded-xl sm:rounded-2xl border font-bold text-xs sm:text-sm transition-all ${
                                 repaymentMonths === 4
                                   ? "border-rose-600 bg-rose-50 text-rose-900 shadow-sm"
                                   : "border-slate-200 bg-white text-slate-500 hover:border-slate-300"
@@ -268,32 +268,32 @@ const HomePage: React.FC = () => {
                           </div>
                         </div>
                       </div>
-                      <div className="flex flex-col justify-between h-full space-y-8 lg:pl-10 lg:border-l lg:border-slate-100">
-                        <div className="space-y-2 text-center lg:text-left mt-4">
-                          <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">
+                      <div className="flex flex-col justify-between h-full space-y-6 sm:space-y-8 lg:pl-10 lg:border-l lg:border-slate-100">
+                        <div className="space-y-1.5 sm:space-y-2 text-center lg:text-left mt-2 sm:mt-4">
+                          <p className="text-[11px] sm:text-xs font-bold text-slate-400 uppercase tracking-widest">
                             Monthly Repayment
                           </p>
-                          <h3 className="text-6xl font-black text-rose-900 tracking-tighter leading-none">
+                          <h3 className="text-4xl sm:text-6xl font-black text-rose-900 tracking-tighter leading-none">
                             ₦ {Math.round(borrowAmount / repaymentMonths).toLocaleString()}
                           </h3>
-                          <div className="pt-3">
-                            <div className="inline-block text-xs font-bold text-rose-600 bg-rose-50 px-4 py-2 rounded-xl border border-rose-100 animate-pulse-slow">
+                          <div className="pt-2 sm:pt-3">
+                            <div className="inline-block text-[11px] sm:text-xs font-bold text-rose-600 bg-rose-50 px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl border border-rose-100 animate-pulse-slow">
                               Service Charge: ₦ {Math.round(borrowAmount * 0.20).toLocaleString()} (One-off payment)
                             </div>
                           </div>
                         </div>
-                        <div className="space-y-4 w-full">
+                        <div className="space-y-3 sm:space-y-4 w-full">
                           <Link
                             to="/auth"
-                            className="w-full py-5 bg-rose-900 text-white rounded-2xl font-bold text-lg hover:bg-rose-800 shadow-xl shadow-rose-900/20 transition-colors flex items-center justify-center gap-2 group"
+                            className="w-full py-3.5 sm:py-5 bg-rose-900 text-white rounded-xl sm:rounded-2xl font-bold text-base sm:text-lg hover:bg-rose-800 shadow-xl shadow-rose-900/20 transition-colors flex items-center justify-center gap-2 group"
                           >
                             Get this Plan{" "}
                             <Icon
                               name="arrow-right"
-                              className="w-5 h-5 group-hover:translate-x-1 transition-transform"
+                              className="w-4 h-4 sm:w-5 sm:h-5 group-hover:translate-x-1 transition-transform"
                             />
                           </Link>
-                          <p className="text-center text-xs text-slate-400 font-medium">
+                          <p className="text-center text-[11px] sm:text-xs text-slate-400 font-medium">
                             No hidden fees. Instant approval.
                           </p>
                         </div>
@@ -304,11 +304,11 @@ const HomePage: React.FC = () => {
               </div>
 
               {/* Partners strip */}
-              <div className="mt-32 pt-10 border-t border-slate-200/50 reveal delay-500 max-w-4xl mx-auto">
-                <p className="text-xs font-bold text-slate-400 uppercase tracking-widest text-center mb-8">
+              <div className="mt-16 sm:mt-32 pt-8 sm:pt-10 border-t border-slate-200/50 reveal delay-500 max-w-4xl mx-auto">
+                <p className="text-[11px] sm:text-xs font-bold text-slate-400 uppercase tracking-widest text-center mb-6 sm:mb-8">
                   Our Trusted Partners
                 </p>
-                <div className="flex flex-wrap justify-center items-center gap-10 md:gap-16 opacity-40 grayscale hover:grayscale-0 hover:opacity-100 transition-all duration-700">
+                <div className="flex flex-wrap justify-center items-center gap-6 sm:gap-10 md:gap-16 opacity-60 sm:opacity-40 grayscale hover:grayscale-0 hover:opacity-100 transition-all duration-700">
                   <img src="partners/remita.png" alt="Remita" className="h-8 w-auto object-contain" />
                   <img src="partners/paystack.png" alt="Paystack" className="h-8 w-auto object-contain" />
                   <img src="partners/goxi.png" alt="Goxi Microinsurance" className="h-12 w-auto object-contain" />
@@ -348,18 +348,18 @@ const HomePage: React.FC = () => {
           </section>
 
           {/* Feature cards */}
-          <section className="py-24 bg-white relative z-20 border-t border-slate-100">
+          <section className="py-14 sm:py-24 bg-white relative z-20 border-t border-slate-100">
             <div className="container mx-auto px-4 md:px-6 max-w-7xl">
-              <div className="text-center max-w-2xl mx-auto mb-16 reveal">
-                <h2 className="text-3xl md:text-4xl font-extrabold text-slate-900 mb-4">
+              <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-16 reveal">
+                <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 mb-3 sm:mb-4">
                   Everything you need to manage education costs.
                 </h2>
-                <p className="text-slate-500">
+                <p className="text-sm sm:text-base text-slate-500">
                   We designed SkulCredit with parents and schools in mind.
                   Simple, transparent, and incredibly fast.
                 </p>
               </div>
-              <div className="grid md:grid-cols-3 gap-8">
+              <div className="grid md:grid-cols-3 gap-5 sm:gap-8">
                 {[
                   {
                     icon: "clock",
@@ -379,16 +379,16 @@ const HomePage: React.FC = () => {
                 ].map((f, i) => (
                   <div
                     key={i}
-                    className={`bg-slate-50 p-10 rounded-[2.5rem] hover:bg-white hover:shadow-card transition-all duration-500 group border border-transparent hover:border-slate-100 reveal delay-${(i + 1) * 100} hover:-translate-y-2 flex flex-col justify-between`}
+                    className={`bg-slate-50 p-6 sm:p-10 rounded-3xl sm:rounded-[2.5rem] hover:bg-white hover:shadow-card transition-all duration-500 group border border-transparent hover:border-slate-100 reveal delay-${(i + 1) * 100} hover:-translate-y-2 flex flex-col justify-between`}
                   >
                     <div>
-                      <div className="w-16 h-16 bg-rose-100 rounded-2xl flex items-center justify-center text-rose-900 mb-6 group-hover:scale-110 group-hover:bg-rose-900 group-hover:text-white transition-all duration-500">
-                        <Icon name={f.icon} className="w-8 h-8" />
+                      <div className="w-12 h-12 sm:w-16 sm:h-16 bg-rose-100 rounded-xl sm:rounded-2xl flex items-center justify-center text-rose-900 mb-4 sm:mb-6 group-hover:scale-110 group-hover:bg-rose-900 group-hover:text-white transition-all duration-500">
+                        <Icon name={f.icon} className="w-6 h-6 sm:w-8 sm:h-8" />
                       </div>
-                      <h3 className="text-xl font-extrabold text-slate-900 mb-3">
+                      <h3 className="text-lg sm:text-xl font-extrabold text-slate-900 mb-2 sm:mb-3">
                         {f.title}
                       </h3>
-                      <p className="text-slate-500 leading-relaxed font-medium">
+                      <p className="text-sm sm:text-base text-slate-500 leading-relaxed font-medium">
                         {f.desc}
                       </p>
                     </div>
@@ -401,35 +401,35 @@ const HomePage: React.FC = () => {
           {/* How it works – parents */}
           <section
             id="how-it-works"
-            className="py-32 bg-[#F8FAFC] relative overflow-visible"
+            className="py-16 sm:py-32 bg-[#F8FAFC] relative overflow-visible"
           >
             <div
               id="parent-section"
               className="container mx-auto px-4 md:px-6 max-w-7xl relative z-10"
             >
-              <div className="grid lg:grid-cols-12 gap-16 items-start">
+              <div className="grid lg:grid-cols-12 gap-10 sm:gap-16 items-start">
                 <div className="lg:col-span-5 lg:sticky lg:top-40 reveal-left">
-                  <div className="inline-flex items-center gap-2 px-4 py-2 bg-rose-100/80 text-rose-900 rounded-full text-xs font-bold uppercase tracking-wider mb-8 border border-rose-200/50">
-                    <Icon name="zap" className="w-4 h-4" /> The Process
+                  <div className="inline-flex items-center gap-2 px-3 sm:px-4 py-1.5 sm:py-2 bg-rose-100/80 text-rose-900 rounded-full text-[11px] sm:text-xs font-bold uppercase tracking-wider mb-5 sm:mb-8 border border-rose-200/50">
+                    <Icon name="zap" className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> The Process
                   </div>
-                  <h2 className="text-5xl md:text-6xl font-extrabold text-slate-900 mb-6 tracking-tight leading-[1.1]">
+                  <h2 className="text-3xl sm:text-5xl md:text-6xl font-extrabold text-slate-900 mb-4 sm:mb-6 tracking-tight leading-[1.1]">
                     How It Works for <br />
                     <span className="text-rose-900">Parents</span>
                   </h2>
-                  <p className="text-slate-500 text-lg mb-10 max-w-md">
+                  <p className="text-slate-500 text-sm sm:text-lg mb-6 sm:mb-10 max-w-md">
                     Simple steps to get your child's tuition covered without the
                     stress.
                   </p>
                   <Link
                     to="/auth"
-                    className="px-10 py-4 bg-rose-900 text-white rounded-full font-bold shadow-xl shadow-rose-900/20 hover:bg-rose-800 transition-colors inline-flex items-center gap-3"
+                    className="px-7 sm:px-10 py-3 sm:py-4 bg-rose-900 text-white rounded-full text-sm sm:text-base font-bold shadow-xl shadow-rose-900/20 hover:bg-rose-800 transition-colors inline-flex items-center gap-2 sm:gap-3"
                   >
                     Start Application{" "}
-                    <Icon name="arrow-right" className="w-5 h-5" />
+                    <Icon name="arrow-right" className="w-4 h-4 sm:w-5 sm:h-5" />
                   </Link>
                 </div>
 
-                <div className="lg:col-span-7 relative pb-[10vh]">
+                <div className="lg:col-span-7 relative pb-6 sm:pb-[10vh]">
                   {[
                     {
                       num: "01",
@@ -449,43 +449,43 @@ const HomePage: React.FC = () => {
                   ].map((step, i) => (
                     <div
                       key={i}
-                      className={`sticky top-${32 + i * 8} bg-white p-8 md:p-12 rounded-[2.5rem] border border-slate-100 mb-[20vh] z-${10 + i * 10} reveal-right delay-${i * 100} group`}
+                      className={`lg:sticky lg:top-${32 + i * 8} bg-white p-6 sm:p-8 md:p-12 rounded-3xl sm:rounded-[2.5rem] border border-slate-100 mb-5 sm:mb-[20vh] z-${10 + i * 10} reveal-right delay-${i * 100} group`}
                     >
-                      <div className="flex flex-col md:flex-row gap-6 md:gap-8 items-start">
-                        <div className="w-16 h-16 rounded-2xl bg-slate-50 flex items-center justify-center flex-shrink-0 group-hover:bg-rose-50 transition-colors border border-slate-100 group-hover:border-rose-100">
-                          <span className="text-2xl font-black text-slate-300 group-hover:text-rose-900 transition-colors">
+                      <div className="flex flex-col sm:flex-row gap-4 sm:gap-6 md:gap-8 items-start">
+                        <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-xl sm:rounded-2xl bg-slate-50 flex items-center justify-center flex-shrink-0 group-hover:bg-rose-50 transition-colors border border-slate-100 group-hover:border-rose-100">
+                          <span className="text-xl sm:text-2xl font-black text-slate-300 group-hover:text-rose-900 transition-colors">
                             {step.num}
                           </span>
                         </div>
                         <div>
-                          <h3 className="text-2xl font-bold text-slate-900 mb-4">
+                          <h3 className="text-lg sm:text-2xl font-bold text-slate-900 mb-2 sm:mb-4">
                             {step.title}
                           </h3>
-                          <p className="text-slate-500 text-lg leading-relaxed">
+                          <p className="text-slate-500 text-sm sm:text-lg leading-relaxed">
                             {step.desc}
                           </p>
                         </div>
                       </div>
                     </div>
                   ))}
-                  <div className="sticky top-56 bg-rose-900 text-white p-8 md:p-12 rounded-[2.5rem] shadow-[0_-20px_50px_-12px_rgba(136,19,55,0.4)] border border-rose-800 mb-6 z-40 reveal-right delay-300 group">
-                    <div className="flex flex-col md:flex-row gap-6 md:gap-8 items-start">
-                      <div className="w-16 h-16 rounded-2xl bg-rose-800/80 flex items-center justify-center flex-shrink-0 border border-rose-700/50">
-                        <span className="text-2xl font-black text-white">
+                  <div className="lg:sticky lg:top-56 bg-rose-900 text-white p-6 sm:p-8 md:p-12 rounded-3xl sm:rounded-[2.5rem] shadow-[0_-20px_50px_-12px_rgba(136,19,55,0.4)] border border-rose-800 mb-6 z-40 reveal-right delay-300 group">
+                    <div className="flex flex-col sm:flex-row gap-4 sm:gap-6 md:gap-8 items-start">
+                      <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-xl sm:rounded-2xl bg-rose-800/80 flex items-center justify-center flex-shrink-0 border border-rose-700/50">
+                        <span className="text-xl sm:text-2xl font-black text-white">
                           04
                         </span>
                       </div>
                       <div>
-                        <h3 className="text-2xl font-bold text-white mb-4">
+                        <h3 className="text-lg sm:text-2xl font-bold text-white mb-2 sm:mb-4">
                           Tuition is Paid!
                         </h3>
-                        <p className="text-rose-200 text-lg leading-relaxed">
+                        <p className="text-rose-200 text-sm sm:text-lg leading-relaxed">
                           Sit back and relax. We immediately disburse the total
                           funds directly to the school's bank account, and the
                           student's receipt is generated instantly.
                         </p>
                         <Link to="/parent/dashboard">
-                          <button className="mt-8 px-6 py-3 bg-white text-rose-900 rounded-full font-bold text-sm hover:scale-105 transition-transform shadow-lg">
+                          <button className="mt-5 sm:mt-8 px-5 sm:px-6 py-2.5 sm:py-3 bg-white text-rose-900 rounded-full font-bold text-xs sm:text-sm hover:scale-105 transition-transform shadow-lg">
                             View Dashboard Example
                           </button>
                         </Link>
@@ -500,22 +500,22 @@ const HomePage: React.FC = () => {
           {/* Why Choose SkulCredit */}
           <section
             id="about"
-            className="py-24 md:py-32 bg-rose-900 text-white relative overflow-hidden"
+            className="py-16 sm:py-24 md:py-32 bg-rose-900 text-white relative overflow-hidden"
           >
             <div className="container mx-auto px-4 md:px-6 max-w-7xl relative z-10">
-              <div className="grid lg:grid-cols-2 gap-20 items-center">
-                <div className="space-y-12">
+              <div className="grid lg:grid-cols-2 gap-12 sm:gap-20 items-center">
+                <div className="space-y-8 sm:space-y-12">
                   <div className="reveal-left">
-                    <h2 className="text-4xl md:text-5xl font-extrabold mb-6 tracking-tight">
+                    <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold mb-4 sm:mb-6 tracking-tight">
                       Why Choose SkulCredit?
                     </h2>
-                    <p className="text-rose-100 text-lg max-w-lg leading-relaxed">
+                    <p className="text-rose-100 text-sm sm:text-lg max-w-lg leading-relaxed">
                       Your trusted financial partner for education. We exist to
                       ensure that no child's learning is interrupted due to
                       temporary cash flow challenges.
                     </p>
                   </div>
-                  <div className="space-y-6">
+                  <div className="space-y-5 sm:space-y-6">
                     {[
                       {
                         title: "Trusted by Schools",
@@ -532,17 +532,17 @@ const HomePage: React.FC = () => {
                     ].map((item, i) => (
                       <div
                         key={i}
-                        className={`flex gap-4 items-start reveal-left delay-${(i + 1) * 100} hover:translate-x-2 transition-transform`}
+                        className={`flex gap-3 sm:gap-4 items-start reveal-left delay-${(i + 1) * 100} hover:translate-x-2 transition-transform`}
                       >
-                        <div className="w-6 h-6 rounded-full bg-white flex items-center justify-center flex-shrink-0 mt-1">
+                        <div className="w-6 h-6 rounded-full bg-white flex items-center justify-center flex-shrink-0 mt-0.5">
                           <Icon
                             name="check"
-                            className="w-4 h-4 text-rose-900 stroke-[3]"
+                            className="w-3.5 h-3.5 text-rose-900 stroke-[3]"
                           />
                         </div>
                         <div>
-                          <h4 className="font-bold text-lg">{item.title}</h4>
-                          <p className="text-rose-200/80 text-sm mt-1">
+                          <h4 className="font-bold text-base sm:text-lg">{item.title}</h4>
+                          <p className="text-rose-200/80 text-xs sm:text-sm mt-1">
                             {item.sub}
                           </p>
                         </div>
@@ -551,17 +551,17 @@ const HomePage: React.FC = () => {
                   </div>
                 </div>
                 <div className="relative reveal-scale delay-200 flex justify-center lg:justify-end">
-                  <div className="relative bg-white p-3 rounded-[3rem] shadow-2xl">
+                  <div className="relative bg-white p-2 sm:p-3 rounded-3xl sm:rounded-[3rem] shadow-2xl w-full max-w-md lg:w-auto">
                     <img
                       src="founder.png"
                       alt="Founder"
-                      className="rounded-[2.8rem] object-cover h-[500px] w-full lg:w-[450px] bg-slate-50"
+                      className="rounded-2xl sm:rounded-[2.8rem] object-cover h-[320px] sm:h-[500px] w-full lg:w-[450px] bg-slate-50"
                     />
-                    <div className="absolute -bottom-6 -left-6 bg-white p-6 rounded-3xl shadow-xl border border-slate-100 animate-float-delayed flex items-center gap-4">
-                      <div className="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center text-green-600">
-                        <Icon name="shield-check" className="w-6 h-6" />
+                    <div className="absolute -bottom-4 -left-2 sm:-bottom-6 sm:-left-6 bg-white p-3 sm:p-6 rounded-2xl sm:rounded-3xl shadow-xl border border-slate-100 animate-float-delayed flex items-center gap-3 sm:gap-4">
+                      <div className="w-9 h-9 sm:w-12 sm:h-12 bg-green-100 rounded-full flex items-center justify-center text-green-600">
+                        <Icon name="shield-check" className="w-5 h-5 sm:w-6 sm:h-6" />
                       </div>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-[11px] sm:text-xs font-medium text-slate-600">
                         100% Secure Platform
                       </p>
                     </div>
@@ -572,34 +572,34 @@ const HomePage: React.FC = () => {
           </section>
 
           {/* 10 Reasons marquee */}
-          <section className="py-24 bg-white overflow-hidden border-b border-slate-100">
-            <div className="container mx-auto px-4 md:px-6 max-w-7xl mb-16 text-center reveal">
-              <h2 className="text-3xl md:text-4xl font-extrabold text-slate-900 mb-4">
+          <section className="py-14 sm:py-24 bg-white overflow-hidden border-b border-slate-100">
+            <div className="container mx-auto px-4 md:px-6 max-w-7xl mb-10 sm:mb-16 text-center reveal">
+              <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 mb-3 sm:mb-4">
                 10 reasons Nigerian parents choose SkulCredit
               </h2>
-              <p className="text-slate-500 max-w-2xl mx-auto">
+              <p className="text-sm sm:text-base text-slate-500 max-w-2xl mx-auto">
                 Designed to make school fee payments easier, more flexible, and
                 less stressful every term.
               </p>
             </div>
             <div className="relative w-full flex overflow-hidden group reveal delay-200">
-              <div className="animate-marquee marquee-wrapper gap-6 pr-6">
+              <div className="animate-marquee marquee-wrapper gap-4 sm:gap-6 pr-4 sm:pr-6">
                 {[0, 1].map((set) => (
-                  <div key={set} className="flex items-center gap-6">
+                  <div key={set} className="flex items-center gap-4 sm:gap-6">
                     {REASONS.map((r) => (
                       <div
                         key={`${set}-${r.num}`}
-                        className="w-[350px] p-8 bg-slate-50 rounded-[2rem] border border-slate-100 flex-shrink-0 hover:bg-white hover:shadow-xl transition-all"
+                        className="w-[270px] sm:w-[350px] p-6 sm:p-8 bg-slate-50 rounded-3xl sm:rounded-[2rem] border border-slate-100 flex-shrink-0 hover:bg-white hover:shadow-xl transition-all"
                       >
                         <div
-                          className={`w-9 h-9 rounded-full bg-${r.color}-100 text-${r.color}-700 font-bold text-sm flex items-center justify-center mb-5`}
+                          className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-${r.color}-100 text-${r.color}-700 font-bold text-xs sm:text-sm flex items-center justify-center mb-4 sm:mb-5`}
                         >
                           {r.num}
                         </div>
-                        <p className="text-slate-700 font-medium mb-6">
+                        <p className="text-xs sm:text-base text-slate-700 font-medium mb-4 sm:mb-6">
                           {r.desc}
                         </p>
-                        <h4 className="font-bold text-sm text-slate-900">
+                        <h4 className="font-bold text-xs sm:text-sm text-slate-900">
                           {r.title}
                         </h4>
                       </div>
@@ -612,12 +612,12 @@ const HomePage: React.FC = () => {
         </div>
 
         <div className={activeView === "schools" ? "block" : "hidden"}>
-          <section className="bg-white pt-40 pb-48 text-center text-rose-900 relative z-0 overflow-hidden">
+          <section className="bg-white pt-28 pb-24 sm:pt-40 sm:pb-48 text-center text-rose-900 relative z-0 overflow-hidden">
             <div className="container mx-auto px-4 md:px-6 max-w-7xl relative z-10 reveal">
-              <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold mb-6 tracking-tight max-w-4xl mx-auto">
+              <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-extrabold mb-4 sm:mb-6 tracking-tight max-w-4xl mx-auto">
                 Making school fees simple, flexible, and stress-free
               </h1>
-              <p className="text-rose-700 text-lg md:text-xl max-w-2xl mx-auto font-medium">
+              <p className="text-rose-700 text-sm sm:text-lg md:text-xl max-w-2xl mx-auto font-medium">
                 Apply once. Verify securely. Choose a plan. We pay your school,
                 parents repay flexibly.
               </p>
@@ -709,10 +709,10 @@ const HomePage: React.FC = () => {
           </section>
 
           {/* How it works – schools */}
-          <section className="py-24 bg-white border-t border-slate-100">
+          <section className="py-16 sm:py-24 bg-white border-t border-slate-100">
             <div className="container mx-auto px-4 md:px-6 max-w-7xl">
-              <div className="grid lg:grid-cols-2 gap-16 lg:gap-24 items-center">
-                <div className="space-y-16 order-2 lg:order-1">
+              <div className="grid lg:grid-cols-2 gap-12 sm:gap-16 lg:gap-24 items-center">
+                <div className="space-y-12 sm:space-y-16 order-2 lg:order-1">
                   {[
                     {
                       num: "01",
@@ -739,14 +739,14 @@ const HomePage: React.FC = () => {
                       key={i}
                       className={`relative reveal-left delay-${(i + 1) * 100}`}
                     >
-                      <div className="absolute -top-10 -left-6 text-8xl font-black text-outline-rose pointer-events-none select-none">
+                      <div className="absolute -top-8 sm:-top-10 -left-3 sm:-left-6 text-6xl sm:text-8xl font-black text-outline-rose pointer-events-none select-none">
                         {step.num}
                       </div>
                       <div className="relative z-10 pl-4">
-                        <h3 className="text-2xl font-bold text-rose-900 mb-2">
+                        <h3 className="text-xl sm:text-2xl font-bold text-rose-900 mb-1.5 sm:mb-2">
                           {step.title}
                         </h3>
-                        <p className="text-slate-500 leading-relaxed">
+                        <p className="text-sm sm:text-base text-slate-500 leading-relaxed">
                           {step.desc}
                         </p>
                       </div>
@@ -754,16 +754,16 @@ const HomePage: React.FC = () => {
                   ))}
                 </div>
                 <div className="order-1 lg:order-2 text-center lg:text-right lg:pl-10 reveal-right">
-                  <h2 className="text-5xl md:text-6xl font-extrabold text-rose-900 mb-6 tracking-tight leading-[1.1]">
+                  <h2 className="text-3xl sm:text-5xl md:text-6xl font-extrabold text-rose-900 mb-4 sm:mb-6 tracking-tight leading-[1.1]">
                     How It Works for <br />
                     Partner School
                   </h2>
-                  <p className="text-slate-600 text-lg md:text-xl mb-10 max-w-md ml-auto font-medium">
+                  <p className="text-slate-600 text-sm sm:text-lg md:text-xl mb-6 sm:mb-10 max-w-md mx-auto lg:ml-auto lg:mr-0 font-medium">
                     A simple process to help your students get their tuition
                     covered while guaranteeing your cash flow.
                   </p>
                   <Link to="/auth/school">
-                    <button className="px-10 py-4 bg-rose-900 text-white rounded-full font-bold shadow-xl hover:bg-rose-800 transition-colors">
+                    <button className="px-7 sm:px-10 py-3 sm:py-4 bg-rose-900 text-white rounded-full text-sm sm:text-base font-bold shadow-xl hover:bg-rose-800 transition-colors">
                       Start Application
                     </button>
                   </Link>
@@ -773,23 +773,23 @@ const HomePage: React.FC = () => {
           </section>
 
           {/* Eligibility criteria */}
-          <section className="py-32 bg-[#F8FAFC]">
+          <section className="py-16 sm:py-32 bg-[#F8FAFC]">
             <div className="container mx-auto px-4 md:px-6 max-w-7xl reveal-scale">
-              <div className="max-w-5xl mx-auto bg-white border-2 border-rose-900/10 rounded-[2.5rem] p-8 md:p-14 shadow-xl">
-                <h2 className="text-3xl font-extrabold text-slate-900 mb-4">
+              <div className="max-w-5xl mx-auto bg-white border-2 border-rose-900/10 rounded-3xl sm:rounded-[2.5rem] p-6 sm:p-8 md:p-14 shadow-xl">
+                <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-3 sm:mb-4">
                   Eligibility Criteria:
                 </h2>
-                <p className="text-slate-600 font-medium mb-10">
+                <p className="text-sm sm:text-base text-slate-600 font-medium mb-6 sm:mb-10">
                   To be eligible to join the Skulcredit network as a partner
                   school, your institution must meet the following requirements:
                 </p>
-                <ul className="space-y-6">
+                <ul className="space-y-4 sm:space-y-6">
                   {SCHOOL_ELIGIBILITY.map((item, i) => (
-                    <li key={i} className="flex items-start gap-5 group">
-                      <div className="mt-1 flex-shrink-0 text-rose-800">
-                        <Icon name="check" className="w-6 h-6 stroke-[3]" />
+                    <li key={i} className="flex items-start gap-3 sm:gap-5 group">
+                      <div className="mt-0.5 sm:mt-1 flex-shrink-0 text-rose-800">
+                        <Icon name="check" className="w-5 h-5 sm:w-6 sm:h-6 stroke-[3]" />
                       </div>
-                      <p className="text-slate-700 font-medium group-hover:text-rose-900 transition-colors">
+                      <p className="text-sm sm:text-base text-slate-700 font-medium group-hover:text-rose-900 transition-colors">
                         {item}
                       </p>
                     </li>
@@ -802,52 +802,52 @@ const HomePage: React.FC = () => {
 
         <section
           id="faq"
-          className="py-32 bg-slate-50 relative overflow-hidden"
+          className="py-16 sm:py-32 bg-slate-50 relative overflow-hidden"
         >
           <div className="container mx-auto px-4 md:px-6 max-w-7xl relative z-10">
-            <div className="grid lg:grid-cols-12 gap-12 lg:gap-24">
+            <div className="grid lg:grid-cols-12 gap-8 sm:gap-12 lg:gap-24">
               <div className="lg:col-span-4 reveal-left">
-                <div className="lg:sticky lg:top-32 text-left space-y-6">
+                <div className="lg:sticky lg:top-32 text-left space-y-4 sm:space-y-6">
                   <div className="inline-flex items-center gap-2 px-3 py-1 bg-rose-100 text-rose-900 rounded-full text-xs font-bold uppercase tracking-wider">
                     Support
                   </div>
-                  <h2 className="text-4xl md:text-5xl font-extrabold text-slate-900 leading-tight">
+                  <h2 className="text-2xl sm:text-4xl md:text-5xl font-extrabold text-slate-900 leading-tight">
                     Frequently Asked Questions
                   </h2>
-                  <p className="text-slate-500 text-lg">
+                  <p className="text-slate-500 text-sm sm:text-lg">
                     Can't find the answer you're looking for? Reach out to our
                     customer support team anytime.
                   </p>
                   <a
                     href="#contact-us"
-                    className="inline-flex items-center gap-2 text-rose-900 font-bold hover:gap-3 transition-all mt-4 border-b-2 border-rose-200 hover:border-rose-900 pb-1"
+                    className="inline-flex items-center gap-2 text-rose-900 text-sm sm:text-base font-bold hover:gap-3 transition-all mt-2 sm:mt-4 border-b-2 border-rose-200 hover:border-rose-900 pb-1"
                   >
                     Contact Support{" "}
-                    <Icon name="arrow-right" className="w-5 h-5" />
+                    <Icon name="arrow-right" className="w-4 h-4 sm:w-5 sm:h-5" />
                   </a>
                 </div>
               </div>
-              <div className="lg:col-span-8 space-y-4">
+              <div className="lg:col-span-8 space-y-3 sm:space-y-4">
                 {FAQ_ITEMS.map((item, i) => (
                   <div
                     key={i}
                     onClick={() => setActiveFaq(activeFaq === i ? null : i)}
-                    className="bg-white border border-slate-200 rounded-[1.5rem] p-6 md:p-8 cursor-pointer hover:shadow-lg transition-all duration-300 group reveal-right"
+                    className="bg-white border border-slate-200 rounded-2xl sm:rounded-[1.5rem] p-4 sm:p-6 md:p-8 cursor-pointer hover:shadow-lg transition-all duration-300 group reveal-right"
                   >
                     <div className="flex justify-between items-center pointer-events-none">
-                      <h3 className="font-bold text-slate-900 text-lg group-hover:text-rose-900 transition-colors pr-4">
+                      <h3 className="font-bold text-slate-900 text-sm sm:text-lg group-hover:text-rose-900 transition-colors pr-3 sm:pr-4">
                         {item.q}
                       </h3>
                       <div
-                        className={`w-10 h-10 rounded-full flex items-center justify-center shadow-sm transform transition-all duration-300 flex-shrink-0 ${activeFaq === i ? "bg-rose-900 text-white rotate-180" : "bg-slate-50 text-slate-900 group-hover:bg-rose-900 group-hover:text-white"}`}
+                        className={`w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center shadow-sm transform transition-all duration-300 flex-shrink-0 ${activeFaq === i ? "bg-rose-900 text-white rotate-180" : "bg-slate-50 text-slate-900 group-hover:bg-rose-900 group-hover:text-white"}`}
                       >
-                        <Icon name="chevron-down" className="w-5 h-5" />
+                        <Icon name="chevron-down" className="w-4 h-4 sm:w-5 sm:h-5" />
                       </div>
                     </div>
                     <div
-                      className={`overflow-hidden transition-all duration-500 ease-in-out ${activeFaq === i ? "max-h-[500px] opacity-100 mt-6" : "max-h-0 opacity-0"}`}
+                      className={`overflow-hidden transition-all duration-500 ease-in-out ${activeFaq === i ? "max-h-[500px] opacity-100 mt-4 sm:mt-6" : "max-h-0 opacity-0"}`}
                     >
-                      <p className="pt-6 leading-relaxed text-slate-600">
+                      <p className="pt-3 sm:pt-6 text-xs sm:text-base leading-relaxed text-slate-600">
                         {item.a}
                       </p>
                     </div>

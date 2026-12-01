@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate, Link } from "react-router-dom";
 import Icon from "../../components/Icon";
@@ -266,7 +266,11 @@ const ParentDashboardHomePage: React.FC = () => {
   if (isLoading) {
     return (
       <div className="flex h-full items-center justify-center pt-20">
-        <div className="w-10 h-10 border-4 border-brand border-t-transparent rounded-full animate-spin" />
+        <img
+          src="/skulcredit-icon.png"
+          alt="SkulCredit"
+          className="h-12 w-12 rounded-2xl object-contain animate-pulse shadow-md"
+        />
       </div>
     );
   }
@@ -312,7 +316,7 @@ const ParentDashboardHomePage: React.FC = () => {
         </div>
         <div className="relative z-10 w-full md:w-auto">
           <button
-            onClick={() => navigate("/parent/details")}
+            onClick={() => navigate(kycStatus === "approved" ? "/parent/details" : "/parent/eligibility")}
             className="w-full md:w-auto bg-white/95 hover:bg-white text-brand font-bold py-4 px-8
                        rounded-2xl transition-all flex items-center justify-center gap-3
                        border border-white/20 shadow-md hover:shadow-lg hover:-translate-y-0.5">

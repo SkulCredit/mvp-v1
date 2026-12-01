@@ -46,7 +46,7 @@ interface FlatClassRow {
 const SCHOOLS: SchoolEntry[] = [
   {
     institution_name: "Gulf Flower Schools",
-    tier: null,
+    tier: "4",
     bank_accounts: [
       {
         bankName: "Zenith Bank",
@@ -412,6 +412,51 @@ const SCHOOLS: SchoolEntry[] = [
       },
     ],
   },
+  ...[
+    "Pearlshore Academy",
+    "Allsenses School",
+    "Greendome School",
+    "Pritobella School",
+    "Marymount School",
+    "DE Stelvig School",
+    "Honeyland School - Bariwa",
+    "Honeyland School - Command",
+    "Honeyland School - Magodo",
+    "Honeyland School - Ipaja",
+  ].map((name): SchoolEntry => ({
+    institution_name: name,
+    tier: null,
+    institution_types: [
+      {
+        type: "Nursery",
+        classes: ["Creche / Playgroup", "Nursery 1", "Nursery 2"],
+      },
+      {
+        type: "Primary",
+        classes: [
+          "Primary 1",
+          "Primary 2",
+          "Primary 3",
+          "Primary 4",
+          "Primary 5",
+          "Primary 6",
+        ],
+      },
+      {
+        type: "Secondary",
+        sub_levels: [
+          {
+            level: "Junior Secondary",
+            classes: ["JSS 1", "JSS 2", "JSS 3"],
+          },
+          {
+            level: "Senior Secondary",
+            classes: ["SS 1", "SS 2", "SS 3"],
+          },
+        ],
+      },
+    ],
+  })),
 ];
 
 const PREFERRED_TYPE_ORDER = [
@@ -514,6 +559,28 @@ export async function seedCatalog(): Promise<void> {
           `Catalog: inserted new school "${school.institution_name}"`,
         );
       } else {
+        const tier = school.tier ?? null;
+        if (tier !== null) {
+          const isRegistered = true;
+          const rate = TIER_RATES[tier] ?? NON_REGISTERED_RATE;
+          await sequelize.query(
+            `UPDATE catalog_schools
+                SET is_registered = :is_registered,
+                    tier = :tier,
+                    service_charge_rate = :rate,
+                    updated_at = NOW()
+              WHERE id = :id`,
+            {
+              replacements: {
+                id: existing_school.id,
+                is_registered: isRegistered,
+                tier,
+                rate,
+              },
+              type: QueryTypes.UPDATE,
+            },
+          );
+        }
         await insertBankAccounts(school, existing_school.id, true);
       }
     }
