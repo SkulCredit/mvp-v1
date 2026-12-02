@@ -412,6 +412,26 @@ class AdminController {
     }
   }
 
+  async bulkUploadSchools(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> {
+    try {
+      if (!req.file) {
+        res.status(400).json({ success: false, message: "No file uploaded" });
+        return;
+      }
+      const result = await adminService.bulkUploadSchools(
+        req.file.buffer,
+        req.file.originalname,
+      );
+      successResponse(res, 200, "Bulk school upload processed", result);
+    } catch (e) {
+      next(e);
+    }
+  }
+
   async createSchoolLoginAccess(
     req: Request,
     res: Response,

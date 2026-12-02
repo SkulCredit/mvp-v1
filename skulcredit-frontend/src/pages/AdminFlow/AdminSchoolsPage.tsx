@@ -9,6 +9,7 @@ import {
   useClickOutside, Ic,
 } from "./components/shared";
 import SchoolFormModal, { SchoolFormData } from "./components/SchoolFormModal";
+import BulkSchoolUploadModal from "./components/BulkSchoolUploadModal";
 
 interface SchoolRow {
   id: string;
@@ -150,6 +151,7 @@ const AdminSchoolsPage: React.FC = () => {
   // Delete modal state
   const [deleteTarget,  setDeleteTarget]  = useState<SchoolRow | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
+  const [bulkOpen,      setBulkOpen]      = useState(false);
 
   const debouncedSearch = useDebounce(search, 400);
 
@@ -263,6 +265,15 @@ const AdminSchoolsPage: React.FC = () => {
         saving={formSaving}
       />
 
+      <BulkSchoolUploadModal
+        open={bulkOpen}
+        onClose={() => setBulkOpen(false)}
+        onSuccess={(count) => {
+          toastSuccess(`Imported ${count} school${count === 1 ? "" : "s"} successfully.`);
+          fetchSchools();
+        }}
+      />
+
       {/* ── Page content ── */}
       <div className="max-w-[1200px] mx-auto py-6 sm:py-8 space-y-6">
 
@@ -274,15 +285,23 @@ const AdminSchoolsPage: React.FC = () => {
               Onboarding queue &amp; partner status · click a row for the full profile
             </p>
           </div>
-          <button
-            onClick={openCreate}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold text-white shrink-0 transition-colors"
-            style={{ backgroundColor: BRAND }}
-            onMouseEnter={e => (e.currentTarget.style.backgroundColor = "#5e0a31")}
-            onMouseLeave={e => (e.currentTarget.style.backgroundColor = BRAND)}
-          >
-            <PlusIcon /> Add School
-          </button>
+          <div className="flex items-center gap-2.5 shrink-0">
+            <button
+              onClick={() => setBulkOpen(true)}
+              className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold border border-[#7A0E42] text-[#7A0E42] bg-white hover:bg-rose-50 shrink-0 transition-colors"
+            >
+              Bulk Upload
+            </button>
+            <button
+              onClick={openCreate}
+              className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold text-white shrink-0 transition-colors"
+              style={{ backgroundColor: BRAND }}
+              onMouseEnter={e => (e.currentTarget.style.backgroundColor = "#5e0a31")}
+              onMouseLeave={e => (e.currentTarget.style.backgroundColor = BRAND)}
+            >
+              <PlusIcon /> Add School
+            </button>
+          </div>
         </div>
 
         {/* Tabs */}

@@ -1,4 +1,5 @@
 import { Router } from "express";
+import multer from "multer";
 import adminController from "../controllers/admin.controller";
 import supportController from "../controllers/support.controller";
 import auditLogController from "../controllers/auditLog.controller";
@@ -9,6 +10,10 @@ import { authorize } from "../middlewares/rbac.middleware";
 
 const router = Router();
 const ctrl = adminController;
+const bulkUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024 },
+});
 
 router.use(protect, authorize("admin"));
 
@@ -31,6 +36,11 @@ router.delete("/parents/:id", ctrl.deleteParent.bind(ctrl));
 
 router.get("/schools", ctrl.getSchools.bind(ctrl));
 router.post("/schools", ctrl.createSchool.bind(ctrl));
+router.post(
+  "/schools/bulk-upload",
+  bulkUpload.single("file"),
+  ctrl.bulkUploadSchools.bind(ctrl),
+);
 router.get("/schools/:id", ctrl.getSchool.bind(ctrl));
 router.patch("/schools/:id", ctrl.updateSchool.bind(ctrl));
 router.delete("/schools/:id", ctrl.deleteSchool.bind(ctrl));

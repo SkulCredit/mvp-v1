@@ -43,6 +43,7 @@ import {
 import ApiError from "../utils/apiError";
 import emailService from "../emails/email.service";
 import { formatNaira, formatTenorLabel } from "../utils/format";
+import { parseSpreadsheetBuffer } from "../utils/spreadsheetParser";
 import env from "../config/env";
 import ledgerService from "./ledger.service";
 import logger from "../config/logger";
@@ -736,6 +737,299 @@ class AdminService {
     } as never);
 
     return school;
+  }
+
+  async bulkUploadSchools(buffer: Buffer, originalName: string) {
+    const rawRows = parseSpreadsheetBuffer(buffer, originalName);
+    if (rawRows.length === 0) {
+      throw new ApiError(400, "No school rows found in uploaded file.");
+    }
+
+    const normalizeKey = (k: string) =>
+      k.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+    const pickField = (
+      normalized: Record<string, string>,
+      candidates: string[],
+    ): string => {
+      for (const c of candidates) {
+        if (normalized[c]) return normalized[c].trim();
+      }
+      return "";
+    };
+
+    const existingSchools = await School.findAll({
+      attributes: ["schoolName"],
+    });
+    const existingSchoolNames = new Set(
+      existingSchools.map((s) => s.schoolName.trim().toLowerCase()),
+    );
+
+    const existingUsers = await User.findAll({
+      attributes: ["email"],
+    });
+    const existingEmails = new Set(
+      existingUsers.map((u) => u.email.trim().toLowerCase()),
+    );
+
+    const existingCatalog = await CatalogSchool.findAll({
+      attributes: ["id", "name"],
+    });
+    const existingCatalogNames = new Set(
+      existingCatalog.map((c) => c.name.trim().toLowerCase()),
+    );
+
+    const instTypes = await CatalogInstitutionType.findAll();
+    const typeIdMap = new Map<string, string>();
+    for (const t of instTypes) {
+      typeIdMap.set(t.name.toLowerCase(), t.id);
+    }
+
+    const defaultPasswordHash = await bcrypt.hash("School@2026", 10);
+
+    const imported: Array<{
+      row: number;
+      schoolName: string;
+      email: string;
+      status: string;
+    }> = [];
+    const failed: Array<{
+      row: number;
+      schoolName: string;
+      reason: string;
+    }> = [];
+
+    for (let i = 0; i < rawRows.length; i++) {
+      const rowNum = i + 2;
+      const normalized: Record<string, string> = {};
+      for (const [k, v] of Object.entries(rawRows[i])) {
+        normalized[normalizeKey(k)] = (v ?? "").trim();
+      }
+
+      const schoolName = pickField(normalized, [
+        "schoolname",
+        "nameofschool",
+        "school",
+        "institutionname",
+        "name",
+      ]);
+
+      if (!schoolName) {
+        failed.push({
+          row: rowNum,
+          schoolName: "(Missing)",
+          reason: "School name is required.",
+        });
+        continue;
+      }
+
+      const lowerName = schoolName.toLowerCase();
+      if (existingSchoolNames.has(lowerName)) {
+        failed.push({
+          row: rowNum,
+          schoolName,
+          reason: "Duplicate school name (already exists).",
+        });
+        continue;
+      }
+
+      const contactPerson =
+        pickField(normalized, [
+          "contactperson",
+          "nameofproprietorproprietress",
+          "proprietor",
+          "proprietress",
+          "contactname",
+          "contact",
+        ]) || `${schoolName} Administrator`;
+
+      let email = pickField(normalized, [
+        "email",
+        "emailaddress",
+        "contactemail",
+        "schoolemail",
+      ]).toLowerCase();
+
+      if (email) {
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          failed.push({
+            row: rowNum,
+            schoolName,
+            reason: `Invalid email format: "${email}".`,
+          });
+          continue;
+        }
+        if (existingEmails.has(email)) {
+          failed.push({
+            row: rowNum,
+            schoolName,
+            reason: `Email already in use: "${email}".`,
+          });
+          continue;
+        }
+      } else {
+        const slug =
+          schoolName
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, "")
+            .slice(0, 20) || "school";
+        email = `${slug}.${randomBytes(3).toString("hex")}@unregistered.skulcredit.local`;
+      }
+
+      const phoneRaw = pickField(normalized, [
+        "phonenumber",
+        "phone",
+        "mobile",
+        "contactphone",
+        "tel",
+      ]);
+      const phoneNumber = phoneRaw.split(/[\n,/&]/)[0]?.trim() || "08000000000";
+
+      const addressStreet =
+        pickField(normalized, ["addressstreet", "address", "street"]) || null;
+      const addressCity =
+        pickField(normalized, ["addresscity", "city", "lgadist", "lga", "district"]) ||
+        null;
+      const addressState =
+        pickField(normalized, ["addressstate", "state"]) || "Lagos";
+      const addressCountry =
+        pickField(normalized, ["addresscountry", "country"]) || "Nigeria";
+      const website = pickField(normalized, ["website", "url"]) || null;
+      const population = pickField(normalized, ["population", "students"]) || null;
+      const bankName = pickField(normalized, ["bankname", "bank"]) || null;
+      const bankAccountName =
+        pickField(normalized, ["bankaccountname", "accountname"]) || null;
+      const bankAccountNumber =
+        pickField(normalized, ["bankaccountnumber", "accountnumber"]) || null;
+
+      const rawStatus = pickField(normalized, ["status", "registered"]).toLowerCase();
+      const isApproved =
+        rawStatus === "approved" ||
+        rawStatus === "partner" ||
+        rawStatus === "registered" ||
+        rawStatus === "true" ||
+        rawStatus === "yes";
+      const status = isApproved ? "approved" : "pending";
+
+      const t = await sequelize.transaction();
+      try {
+        const user = await User.create(
+          {
+            email,
+            password: defaultPasswordHash,
+            phoneNumber,
+            role: "school",
+            isActive: true,
+            isEmailVerified: isApproved,
+          } as never,
+          { transaction: t },
+        );
+
+        await School.create(
+          {
+            userId: user.id,
+            schoolName,
+            contactPerson,
+            website,
+            population,
+            addressStreet,
+            addressCity,
+            addressState,
+            addressCountry,
+            bankName,
+            bankAccountName,
+            bankAccountNumber,
+            status,
+          } as never,
+          { transaction: t },
+        );
+
+        if (!existingCatalogNames.has(lowerName)) {
+          const catalogSchool = await CatalogSchool.create(
+            {
+              name: schoolName,
+              isRegistered: isApproved,
+              tier: isApproved ? "4" : null,
+              serviceChargeRate: isApproved ? 0.2 : 0.235,
+              isActive: true,
+            } as never,
+            { transaction: t },
+          );
+
+          const defaultLevels: Array<{
+            typeName: string;
+            subLevelGroup: string | null;
+            classes: string[];
+          }> = [
+            {
+              typeName: "nursery",
+              subLevelGroup: null,
+              classes: ["Creche / Playgroup", "Nursery 1", "Nursery 2"],
+            },
+            {
+              typeName: "primary",
+              subLevelGroup: null,
+              classes: [
+                "Primary 1",
+                "Primary 2",
+                "Primary 3",
+                "Primary 4",
+                "Primary 5",
+                "Primary 6",
+              ],
+            },
+            {
+              typeName: "secondary",
+              subLevelGroup: "Junior Secondary",
+              classes: ["JSS 1", "JSS 2", "JSS 3"],
+            },
+            {
+              typeName: "secondary",
+              subLevelGroup: "Senior Secondary",
+              classes: ["SS 1", "SS 2", "SS 3"],
+            },
+          ];
+
+          for (const grp of defaultLevels) {
+            const typeId = typeIdMap.get(grp.typeName);
+            if (!typeId) continue;
+            for (let idx = 0; idx < grp.classes.length; idx++) {
+              await CatalogSchoolClassLevel.create(
+                {
+                  schoolId: catalogSchool.id,
+                  institutionTypeId: typeId,
+                  subLevelGroup: grp.subLevelGroup,
+                  className: grp.classes[idx],
+                  sortOrder: idx,
+                } as never,
+                { transaction: t },
+              );
+            }
+          }
+          existingCatalogNames.add(lowerName);
+        }
+
+        await t.commit();
+        existingSchoolNames.add(lowerName);
+        existingEmails.add(email);
+        imported.push({ row: rowNum, schoolName, email, status });
+      } catch (err) {
+        await t.rollback();
+        failed.push({
+          row: rowNum,
+          schoolName,
+          reason: (err as Error).message || "Database insert failed.",
+        });
+      }
+    }
+
+    return {
+      totalRows: rawRows.length,
+      importedCount: imported.length,
+      failedCount: failed.length,
+      imported,
+      failed,
+    };
   }
 
   async updateSchoolStatus(id: string, status: string, adminNote?: string) {
