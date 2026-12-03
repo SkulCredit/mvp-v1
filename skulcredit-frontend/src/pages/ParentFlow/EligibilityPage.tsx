@@ -1360,6 +1360,9 @@ const EligibilityPage: React.FC = () => {
         "Please provide all 3 required documents (Bank Statement, Utility Bill, and Means of Identity).";
     }
 
+    if (!s.bvn.trim()) e.bvn = "BVN is required.";
+    else if (!/^\d{11}$/.test(s.bvn.trim()))
+      e.bvn = "BVN must be exactly 11 digits.";
     if (!s.accountNumber.trim())
       e.accountNumber = "Bank account number is required.";
     else if (!/^\d{10}$/.test(s.accountNumber.trim()))
@@ -1522,10 +1525,10 @@ const EligibilityPage: React.FC = () => {
         profilePhotoUrl: photoUrl || undefined,
       });
 
-      // NIN is the active identity method — replaces BVN in the KYC payload.
+      // NIN is the active identity method — BVN is also captured for documentation & future Lendsqr integration.
       const kycPayload = {
         nin: state.step2.nin,
-        // bvn: state.step2.bvn, // BVN — commented out, replaced by NIN above
+        bvn: state.step2.bvn.trim() || undefined,
         dob: state.step1.dob,
         state: state.step1.addressState,
         lga: state.step1.addressLga,
@@ -3383,6 +3386,28 @@ const EligibilityPage: React.FC = () => {
                   This account will be used for loan disbursement and repayment.
                 </p>
               </div>
+              <Field
+                label="Bank Verification Number (BVN)"
+                required
+                error={errors.bvn}
+                hint="11-digit Bank Verification Number for account documentation"
+              >
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={11}
+                  value={state.step2.bvn}
+                  placeholder="Enter your 11-digit BVN"
+                  onChange={(e) => {
+                    patch("step2", {
+                      ...state.step2,
+                      bvn: e.target.value.replace(/\D/g, ""),
+                    });
+                    clearErr("bvn");
+                  }}
+                  className={inputCls(errors.bvn)}
+                />
+              </Field>
               <Field
                 label="Account Number"
                 required
