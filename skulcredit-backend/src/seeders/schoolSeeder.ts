@@ -269,7 +269,17 @@ export async function seedSchools(): Promise<void> {
     );
 
     if (existing) {
-      logger.info(`[schoolSeeder] Already exists — skipping: "${school.schoolName}"`);
+      if (school.registered) {
+        await sequelize.query(
+          "UPDATE users SET is_email_verified = true, updated_at = NOW() WHERE id = :userId",
+          { replacements: { userId: existing.id }, type: QueryTypes.UPDATE },
+        );
+        await sequelize.query(
+          "UPDATE schools SET status = 'approved', updated_at = NOW() WHERE user_id = :userId AND status <> 'approved'",
+          { replacements: { userId: existing.id }, type: QueryTypes.UPDATE },
+        );
+      }
+      logger.info(`[schoolSeeder] Already exists — synced: "${school.schoolName}"`);
       skipped++;
       continue;
     }

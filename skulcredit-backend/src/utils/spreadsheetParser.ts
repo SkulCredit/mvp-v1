@@ -205,10 +205,32 @@ function parseXlsxBuffer(buffer: Buffer): Array<Record<string, string>> {
     throw new ApiError(400, "Excel file must contain a header row and at least one data row.");
   }
 
-  const headers = matrix[0].map((h) => h.trim());
+  const HEADER_HINTS = [
+    "schoolname",
+    "nameofschool",
+    "school",
+    "institutionname",
+    "email",
+    "phonenumber",
+    "address",
+  ];
+  let headerRowIdx = 0;
+  for (let r = 0; r < Math.min(matrix.length, 10); r++) {
+    const nonEmpty = matrix[r].filter((c) => c !== "");
+    if (nonEmpty.length < 2) continue;
+    const normalizedCells = nonEmpty.map((c) =>
+      c.toLowerCase().replace(/[^a-z0-9]/g, ""),
+    );
+    if (normalizedCells.some((c) => HEADER_HINTS.some((h) => c.includes(h)))) {
+      headerRowIdx = r;
+      break;
+    }
+  }
+
+  const headers = matrix[headerRowIdx].map((h) => h.trim());
   const rows: Array<Record<string, string>> = [];
 
-  for (let i = 1; i < matrix.length; i++) {
+  for (let i = headerRowIdx + 1; i < matrix.length; i++) {
     const vals = matrix[i];
     if (vals.every((v) => v === "")) continue;
     const row: Record<string, string> = {};

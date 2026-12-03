@@ -152,6 +152,20 @@ const AdminSchoolsPage: React.FC = () => {
   const [deleteTarget,  setDeleteTarget]  = useState<SchoolRow | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [bulkOpen,      setBulkOpen]      = useState(false);
+  const [syncingSeeds,  setSyncingSeeds]  = useState(false);
+
+  const handleSyncSeeds = async () => {
+    setSyncingSeeds(true);
+    try {
+      const res = await apiClient.post<{ data: { totalSchools: number } }>("/admin/schools/sync-seeds");
+      toastSuccess(`Partner schools synced (${res.data.data.totalSchools} schools total).`);
+      fetchSchools();
+    } catch (err) {
+      toastError((err as { message?: string }).message ?? "Sync failed.");
+    } finally {
+      setSyncingSeeds(false);
+    }
+  };
 
   const debouncedSearch = useDebounce(search, 400);
 
@@ -285,7 +299,14 @@ const AdminSchoolsPage: React.FC = () => {
               Onboarding queue &amp; partner status · click a row for the full profile
             </p>
           </div>
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <button
+              onClick={handleSyncSeeds}
+              disabled={syncingSeeds}
+              className="flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-semibold border border-gray-300 text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50 shrink-0 transition-colors"
+            >
+              {syncingSeeds ? "Syncing..." : "Sync Partner Schools"}
+            </button>
             <button
               onClick={() => setBulkOpen(true)}
               className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold border border-[#7A0E42] text-[#7A0E42] bg-white hover:bg-rose-50 shrink-0 transition-colors"

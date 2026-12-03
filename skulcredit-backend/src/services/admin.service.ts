@@ -44,6 +44,8 @@ import ApiError from "../utils/apiError";
 import emailService from "../emails/email.service";
 import { formatNaira, formatTenorLabel } from "../utils/format";
 import { parseSpreadsheetBuffer } from "../utils/spreadsheetParser";
+import { seedCatalog } from "../seeders/catalogSeeder";
+import { seedSchools } from "../seeders/schoolSeeder";
 import env from "../config/env";
 import ledgerService from "./ledger.service";
 import logger from "../config/logger";
@@ -990,21 +992,24 @@ class AdminService {
             },
           ];
 
+          const classLevelRows: Array<Record<string, unknown>> = [];
           for (const grp of defaultLevels) {
             const typeId = typeIdMap.get(grp.typeName);
             if (!typeId) continue;
             for (let idx = 0; idx < grp.classes.length; idx++) {
-              await CatalogSchoolClassLevel.create(
-                {
-                  schoolId: catalogSchool.id,
-                  institutionTypeId: typeId,
-                  subLevelGroup: grp.subLevelGroup,
-                  className: grp.classes[idx],
-                  sortOrder: idx,
-                } as never,
-                { transaction: t },
-              );
+              classLevelRows.push({
+                schoolId: catalogSchool.id,
+                institutionTypeId: typeId,
+                subLevelGroup: grp.subLevelGroup,
+                className: grp.classes[idx],
+                sortOrder: idx,
+              });
             }
+          }
+          if (classLevelRows.length > 0) {
+            await CatalogSchoolClassLevel.bulkCreate(classLevelRows as never[], {
+              transaction: t,
+            });
           }
           existingCatalogNames.add(lowerName);
         }
@@ -1030,6 +1035,14 @@ class AdminService {
       imported,
       failed,
     };
+  }
+
+  async syncSeededSchools() {
+    await seedCatalog();
+    await seedSchools();
+    const totalSchools = await School.count();
+    const totalCatalog = await CatalogSchool.count();
+    return { totalSchools, totalCatalog };
   }
 
   async updateSchoolStatus(id: string, status: string, adminNote?: string) {

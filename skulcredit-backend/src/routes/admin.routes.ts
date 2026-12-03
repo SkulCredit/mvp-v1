@@ -41,6 +41,7 @@ router.post(
   bulkUpload.single("file"),
   ctrl.bulkUploadSchools.bind(ctrl),
 );
+router.post("/schools/sync-seeds", ctrl.syncSeededSchools.bind(ctrl));
 router.get("/schools/:id", ctrl.getSchool.bind(ctrl));
 router.patch("/schools/:id", ctrl.updateSchool.bind(ctrl));
 router.delete("/schools/:id", ctrl.deleteSchool.bind(ctrl));

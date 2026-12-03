@@ -432,6 +432,19 @@ class AdminController {
     }
   }
 
+  async syncSeededSchools(
+    _req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> {
+    try {
+      const result = await adminService.syncSeededSchools();
+      successResponse(res, 200, "Partner schools synced", result);
+    } catch (e) {
+      next(e);
+    }
+  }
+
   async createSchoolLoginAccess(
     req: Request,
     res: Response,
