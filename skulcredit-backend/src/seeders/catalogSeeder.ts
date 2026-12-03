@@ -46,7 +46,7 @@ interface FlatClassRow {
 const SCHOOLS: SchoolEntry[] = [
   {
     institution_name: "Gulf Flower Schools",
-    tier: "4",
+    tier: "3",
     bank_accounts: [
       {
         bankName: "Zenith Bank",
@@ -86,7 +86,7 @@ const SCHOOLS: SchoolEntry[] = [
   },
   {
     institution_name: "Foster Prime Schools",
-    tier: null,
+    tier: "3",
     bank_accounts: [
       {
         bankName: "Zenith Bank",
@@ -126,7 +126,7 @@ const SCHOOLS: SchoolEntry[] = [
   },
   {
     institution_name: "Dothan Comprehensive Schools",
-    tier: "2",
+    tier: "3",
     bank_accounts: [
       {
         bankName: "First Bank",
@@ -178,7 +178,7 @@ const SCHOOLS: SchoolEntry[] = [
   },
   {
     institution_name: "Stars International College",
-    tier: null,
+    tier: "4",
     institution_types: [
       {
         type: "Nursery",
@@ -216,7 +216,7 @@ const SCHOOLS: SchoolEntry[] = [
   },
   {
     institution_name: "St. Jude's Private Schools",
-    tier: null,
+    tier: "2",
     institution_types: [
       {
         type: "Nursery",
@@ -252,7 +252,7 @@ const SCHOOLS: SchoolEntry[] = [
   },
   {
     institution_name: "Loral International Schools",
-    tier: null,
+    tier: "2",
     institution_types: [
       {
         type: "Nursery",
@@ -301,7 +301,7 @@ const SCHOOLS: SchoolEntry[] = [
   },
   {
     institution_name: "Gracewood International School",
-    tier: null,
+    tier: "4",
     institution_types: [
       {
         type: "Nursery",
@@ -337,7 +337,7 @@ const SCHOOLS: SchoolEntry[] = [
   },
   {
     institution_name: "Camilla Brook Place",
-    tier: null,
+    tier: "2",
     bank_accounts: [
       {
         bankName: "First Bank",
@@ -372,7 +372,7 @@ const SCHOOLS: SchoolEntry[] = [
   },
   {
     institution_name: "Dothan Nursery & Primary School",
-    tier: "2",
+    tier: "3",
     institution_types: [
       {
         type: "Nursery",
@@ -413,19 +413,19 @@ const SCHOOLS: SchoolEntry[] = [
     ],
   },
   ...[
-    "Pearlshore Academy",
-    "Allsenses School",
-    "Greendome School",
-    "Pritobella School",
-    "Marymount School",
-    "DE Stelvig School",
-    "Honeyland School - Bariwa",
-    "Honeyland School - Command",
-    "Honeyland School - Magodo",
-    "Honeyland School - Ipaja",
-  ].map((name): SchoolEntry => ({
+    { name: "Pearlshore Academy", tier: "4" },
+    { name: "Allsenses School", tier: "4" },
+    { name: "Greendome School", tier: "4" },
+    { name: "Pritobella School", tier: "4" },
+    { name: "Marymount School", tier: "2" },
+    { name: "DE Stelvig School", tier: "4" },
+    { name: "Honeyland School - Bariwa", tier: "2" },
+    { name: "Honeyland School - Command", tier: "2" },
+    { name: "Honeyland School - Magodo", tier: "2" },
+    { name: "Honeyland School - Ipaja", tier: "2" },
+  ].map(({ name, tier }): SchoolEntry => ({
     institution_name: name,
-    tier: null,
+    tier,
     institution_types: [
       {
         type: "Nursery",

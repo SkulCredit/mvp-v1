@@ -130,7 +130,7 @@ const SCHOOLS: SchoolSeed[] = [
     bankName:          null,
     bankAccountName:   null,
     bankAccountNumber: null,
-    registered:        false,
+    registered:        true,
   },
   {
     schoolName:        "Emmychord Schools",
@@ -154,7 +154,7 @@ const SCHOOLS: SchoolSeed[] = [
     bankName:          null,
     bankAccountName:   null,
     bankAccountNumber: null,
-    registered:        false,
+    registered:        true,
   },
   {
     schoolName:        "Greendome School",
@@ -166,7 +166,7 @@ const SCHOOLS: SchoolSeed[] = [
     bankName:          null,
     bankAccountName:   null,
     bankAccountNumber: null,
-    registered:        false,
+    registered:        true,
   },
   {
     schoolName:        "Pritobella School",
@@ -178,7 +178,7 @@ const SCHOOLS: SchoolSeed[] = [
     bankName:          null,
     bankAccountName:   null,
     bankAccountNumber: null,
-    registered:        false,
+    registered:        true,
   },
   {
     schoolName:        "Marymount School",
@@ -190,7 +190,7 @@ const SCHOOLS: SchoolSeed[] = [
     bankName:          null,
     bankAccountName:   null,
     bankAccountNumber: null,
-    registered:        false,
+    registered:        true,
   },
   {
     schoolName:        "DE Stelvig School",
@@ -202,7 +202,7 @@ const SCHOOLS: SchoolSeed[] = [
     bankName:          null,
     bankAccountName:   null,
     bankAccountNumber: null,
-    registered:        false,
+    registered:        true,
   },
   {
     schoolName:        "Honeyland School - Bariwa",
@@ -214,7 +214,7 @@ const SCHOOLS: SchoolSeed[] = [
     bankName:          null,
     bankAccountName:   null,
     bankAccountNumber: null,
-    registered:        false,
+    registered:        true,
   },
   {
     schoolName:        "Honeyland School - Command",
@@ -226,7 +226,7 @@ const SCHOOLS: SchoolSeed[] = [
     bankName:          null,
     bankAccountName:   null,
     bankAccountNumber: null,
-    registered:        false,
+    registered:        true,
   },
   {
     schoolName:        "Honeyland School - Magodo",
@@ -238,7 +238,7 @@ const SCHOOLS: SchoolSeed[] = [
     bankName:          null,
     bankAccountName:   null,
     bankAccountNumber: null,
-    registered:        false,
+    registered:        true,
   },
   {
     schoolName:        "Honeyland School - Ipaja",
@@ -250,7 +250,7 @@ const SCHOOLS: SchoolSeed[] = [
     bankName:          null,
     bankAccountName:   null,
     bankAccountNumber: null,
-    registered:        false,
+    registered:        true,
   },
 ];
 
