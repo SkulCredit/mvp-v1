@@ -59,10 +59,9 @@ class CatalogService {
     const classLevelRows = await CatalogSchoolClassLevel.findAll({
       where: { institutionTypeId },
       attributes: ["schoolId"],
-      group: ["schoolId"],
     });
 
-    const schoolIds = classLevelRows.map((r) => r.schoolId);
+    const schoolIds = Array.from(new Set(classLevelRows.map((r) => r.schoolId)));
 
     if (schoolIds.length === 0) return [];
 
