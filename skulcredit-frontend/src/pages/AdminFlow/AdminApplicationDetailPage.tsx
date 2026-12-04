@@ -176,6 +176,11 @@ const AdminApplicationDetailPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [cancelTarget, setCancelTarget] = useState(false);
   const [cancelLoading, setCancelLoading] = useState(false);
+  const [decisionTarget, setDecisionTarget] = useState<
+    "approved" | "rejected" | null
+  >(null);
+  const [decisionNote, setDecisionNote] = useState("");
+  const [decisionLoading, setDecisionLoading] = useState(false);
   const [linkGenerating, setLinkGenerating] = useState(false);
   const [generatedLink, setGeneratedLink] = useState<string | null>(null);
 
@@ -202,6 +207,34 @@ const AdminApplicationDetailPage: React.FC = () => {
   }, [fetchApp]);
 
   const canCancel = app && CANCELLABLE.includes(app.status);
+  const canDecide = app && app.status === "under_review";
+
+  const handleDecision = async () => {
+    if (!id || !decisionTarget) return;
+    setDecisionLoading(true);
+    try {
+      await apiClient.patch(`/admin/loans/${id}/status`, {
+        status: decisionTarget,
+        ...(decisionTarget === "rejected"
+          ? { rejectionReason: decisionNote.trim() || undefined }
+          : { adminNote: decisionNote.trim() || undefined }),
+      });
+      toastSuccess(
+        decisionTarget === "approved"
+          ? "Application approved. Parent notified to pay service charge."
+          : "Application rejected.",
+      );
+      setDecisionTarget(null);
+      setDecisionNote("");
+      fetchApp();
+    } catch (err) {
+      toastError(
+        (err as { message?: string }).message ?? "Decision update failed.",
+      );
+    } finally {
+      setDecisionLoading(false);
+    }
+  };
 
   const handleCancel = async () => {
     if (!id) return;
@@ -222,6 +255,75 @@ const AdminApplicationDetailPage: React.FC = () => {
 
   return (
     <div className="max-w-[1200px] mx-auto py-6 sm:py-8 space-y-6">
+      {/* ── Decision confirmation modal ── */}
+      {decisionTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm px-4"
+          role="dialog"
+          aria-modal="true"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setDecisionTarget(null);
+              setDecisionNote("");
+            }
+          }}
+        >
+          <div className="w-full max-w-md rounded-2xl bg-white shadow-2xl p-6 sm:p-8">
+            <h2 className="text-base font-bold text-gray-900">
+              {decisionTarget === "approved"
+                ? "Approve Application?"
+                : "Reject Application?"}
+            </h2>
+            <p className="mt-2 text-sm text-gray-500 leading-relaxed">
+              {decisionTarget === "approved"
+                ? "Confirm that income capacity, credit check, and KYC documents are verified. The parent will be notified to pay the service charge."
+                : "Provide a reason for rejecting this application. The parent will see the rejected status."}
+            </p>
+            <textarea
+              value={decisionNote}
+              onChange={(e) => setDecisionNote(e.target.value)}
+              rows={3}
+              placeholder={
+                decisionTarget === "approved"
+                  ? "Optional compliance note..."
+                  : "Rejection reason (optional)..."
+              }
+              className="mt-4 w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-[#78123F]/20 focus:border-[#78123F]"
+            />
+            <div className="mt-5 flex gap-3">
+              <button
+                onClick={() => {
+                  setDecisionTarget(null);
+                  setDecisionNote("");
+                }}
+                disabled={decisionLoading}
+                className="flex-1 rounded-xl border border-gray-200 py-2.5 text-sm font-semibold text-gray-600 hover:bg-gray-50 disabled:opacity-50"
+              >
+                Back
+              </button>
+              <button
+                onClick={handleDecision}
+                disabled={decisionLoading}
+                className={`flex-1 rounded-xl py-2.5 text-sm font-semibold text-white disabled:opacity-60 flex items-center justify-center gap-2 ${
+                  decisionTarget === "approved"
+                    ? "bg-emerald-600 hover:bg-emerald-700"
+                    : "bg-red-600 hover:bg-red-700"
+                }`}
+              >
+                {decisionLoading && (
+                  <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                )}
+                {decisionLoading
+                  ? "Saving…"
+                  : decisionTarget === "approved"
+                    ? "Confirm Approve"
+                    : "Confirm Reject"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* ── Cancel confirmation modal ── */}
       {cancelTarget && (
         <div
@@ -343,15 +445,41 @@ const AdminApplicationDetailPage: React.FC = () => {
               </span>
             </nav>
 
-            {/* Cancel button */}
-            {canCancel && (
-              <button
-                onClick={() => setCancelTarget(true)}
-                className="ml-auto px-4 py-2 rounded-xl text-sm font-semibold text-white transition-colors"
-                style={{ backgroundColor: BRAND }}
-              >
-                Cancel Application
-              </button>
+            {/* Action buttons */}
+            {(canDecide || canCancel) && (
+              <div className="ml-auto flex flex-wrap items-center gap-2">
+                {canDecide && (
+                  <>
+                    <button
+                      onClick={() => {
+                        setDecisionNote("");
+                        setDecisionTarget("approved");
+                      }}
+                      className="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors"
+                    >
+                      Approve Application
+                    </button>
+                    <button
+                      onClick={() => {
+                        setDecisionNote("");
+                        setDecisionTarget("rejected");
+                      }}
+                      className="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-red-600 hover:bg-red-700 transition-colors"
+                    >
+                      Reject Application
+                    </button>
+                  </>
+                )}
+                {canCancel && (
+                  <button
+                    onClick={() => setCancelTarget(true)}
+                    className="px-4 py-2 rounded-xl text-sm font-semibold text-white transition-colors"
+                    style={{ backgroundColor: BRAND }}
+                  >
+                    Cancel Application
+                  </button>
+                )}
+              </div>
             )}
           </div>
 

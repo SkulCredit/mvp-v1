@@ -330,14 +330,6 @@ class SchoolService {
         status: "under_review",
         note: note ?? "Enrollment and fee amount confirmed by school",
       });
-
-      this._sendParentServiceChargeEmail(application.id).catch((err) =>
-        logger.warn(
-          `[school.service] Parent service-charge email failed: ${(err as Error).message}`,
-        ),
-      );
-
-      eventNotifier.notifyApplicationApproved(application.parentId, application.id);
     } else {
       await application.update({
         schoolVerificationStatus: "rejected",

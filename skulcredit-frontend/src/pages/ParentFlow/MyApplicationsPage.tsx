@@ -719,8 +719,8 @@ function buildTimeline(app: Application, _events: RawEvent[]): TimelineStep[] {
       return [
         submitted,
         done("Under Review", app.lastUpdated),
-        done("Decision", app.lastUpdated),
-        active("Pay Service Charge", "Action required"),
+        active("Decision", "Pending compliance review"),
+        pending("Pay Service Charge"),
         pending("Setup Repayment Plan"),
         pending("Disbursed to School"),
       ];

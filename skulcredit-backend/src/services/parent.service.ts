@@ -1423,6 +1423,13 @@ class ParentService {
     });
     if (!application) throw new ApiError(404, "Application not found");
 
+    if (application.status !== "approved") {
+      throw new ApiError(
+        400,
+        "Application must be approved by compliance before paying the service charge",
+      );
+    }
+
     if (application.serviceFeePaid) {
       return application;
     }

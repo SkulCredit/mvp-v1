@@ -1434,15 +1434,21 @@ class AdminService {
     const app = await LoanApplication.findByPk(id);
     if (!app) throw new ApiError(404, "Loan application not found");
 
+    const isDecision = status === "approved" || status === "rejected";
     await app.update({
       status: status as never,
+      ...(status === "approved"
+        ? { amountApproved: app.amountApproved ?? app.amountRequested }
+        : {}),
       ...(options?.rejectionReason
         ? { rejectionReason: options.rejectionReason }
         : {}),
       ...(options?.adminNote ? { adminNote: options.adminNote } : {}),
       ...(options?.decidedBy
         ? { decidedBy: options.decidedBy, decidedAt: new Date() }
-        : {}),
+        : isDecision
+          ? { decidedAt: new Date() }
+          : {}),
     });
 
     await ApplicationEvent.create({
@@ -1450,8 +1456,17 @@ class AdminService {
       actor: "admin",
       actorId: options?.decidedBy ?? null,
       status,
-      note: options?.adminNote ?? null,
+      note: options?.adminNote ?? options?.rejectionReason ?? null,
     } as never);
+
+    if (status === "approved") {
+      eventNotifier.notifyApplicationApproved(app.parentId, app.id);
+      this._sendParentServiceChargeEmailForManual(app.id).catch((err: Error) =>
+        logger.error(
+          `[admin.service] Parent service-charge email failed: ${err.message}`,
+        ),
+      );
+    }
 
     return app;
   }
@@ -2792,14 +2807,6 @@ class AdminService {
         status: "under_review",
         note: "Enrollment confirmed by unknown school via verification link",
       } as never);
-
-      eventNotifier.notifyApplicationApproved(app.parentId, app.id);
-
-      this._sendParentServiceChargeEmailForManual(app.id).catch((err: Error) =>
-        logger.error(
-          `[admin.service] Manual school parent email failed: ${err.message}`,
-        ),
-      );
     } else {
       const reason =
         rejectionNote ?? "Application could not be confirmed by the school";
@@ -2834,6 +2841,7 @@ class AdminService {
   ) {
     const app = (await LoanApplication.findByPk(loanApplicationId, {
       include: [
+        { model: School, as: "school", attributes: ["name"] },
         { model: CatalogSchool, as: "catalogSchool", attributes: ["name"] },
         {
           model: Student,
@@ -2863,7 +2871,7 @@ class AdminService {
       parentName: app.parent?.firstName ?? "Parent",
       studentName:
         `${app.student?.firstName ?? ""} ${app.student?.lastName ?? ""}`.trim(),
-      schoolName: app.catalogSchool?.name ?? "—",
+      schoolName: app.school?.name ?? app.catalogSchool?.name ?? "—",
       referenceNumber: app.referenceNumber ?? "",
       tuitionAmount: formatNaira(Number(app.amountRequested)),
       serviceCharge: formatNaira(Number(app.serviceChargeAmount ?? 0)),
