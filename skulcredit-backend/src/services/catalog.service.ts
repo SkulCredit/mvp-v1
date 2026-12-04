@@ -1,4 +1,5 @@
-import { Op } from "sequelize";
+import { QueryTypes } from "sequelize";
+import { sequelize } from "../config/db";
 import CatalogInstitutionType from "../models/CatalogInstitutionType";
 import CatalogSchool from "../models/CatalogSchool";
 import CatalogSchoolClassLevel from "../models/CatalogSchoolClassLevel";
@@ -56,23 +57,29 @@ class CatalogService {
       throw new ApiError(404, "Institution type not found");
     }
 
-    const classLevelRows = await CatalogSchoolClassLevel.findAll({
-      where: { institutionTypeId },
-      attributes: ["schoolId"],
-    });
-
-    const schoolIds = Array.from(new Set(classLevelRows.map((r) => r.schoolId)));
-
-    if (schoolIds.length === 0) return [];
-
-    const schools = await CatalogSchool.findAll({
-      where: {
-        id: { [Op.in]: schoolIds },
-        isActive: true,
+    const schools = await sequelize.query<{
+      id: string;
+      name: string;
+      isRegistered: boolean;
+      tier: string | null;
+      serviceChargeRate: string | number | null;
+    }>(
+      `SELECT DISTINCT
+         cs.id,
+         cs.name,
+         cs.is_registered AS "isRegistered",
+         cs.tier,
+         cs.service_charge_rate AS "serviceChargeRate"
+       FROM catalog_schools cs
+       INNER JOIN catalog_school_class_levels cl ON cl.school_id = cs.id
+       WHERE cl.institution_type_id = :institutionTypeId
+         AND cs.is_active = true
+       ORDER BY cs.name ASC`,
+      {
+        replacements: { institutionTypeId },
+        type: QueryTypes.SELECT,
       },
-      order: [["name", "ASC"]],
-      attributes: ["id", "name", "isRegistered", "tier", "serviceChargeRate"],
-    });
+    );
 
     return schools.map((s) => ({
       id: s.id,
