@@ -1889,6 +1889,14 @@ class AdminController {
           contactPerson?: string | null;
           status?: "active" | "inactive";
           notes?: string | null;
+          contacts?: Array<{
+            id?: string;
+            fullName: string;
+            email: string;
+            phone?: string | null;
+            position?: string | null;
+            isPrimary?: boolean;
+          }>;
         },
       );
       successResponse(res, 201, "Funding partner created", result);
@@ -1912,6 +1920,14 @@ class AdminController {
           contactPerson?: string | null;
           status?: "active" | "inactive";
           notes?: string | null;
+          contacts?: Array<{
+            id?: string;
+            fullName: string;
+            email: string;
+            phone?: string | null;
+            position?: string | null;
+            isPrimary?: boolean;
+          }>;
         },
       );
       successResponse(res, 200, "Funding partner updated", result);
@@ -2387,8 +2403,12 @@ class AdminController {
     next: NextFunction,
   ): Promise<void> {
     try {
-      await adminService.testEmail(req.body);
-      successResponse(res, 200, "Test email sent", {});
+      const user = (req as any).user;
+      const result = await adminService.testEmail({
+        ...req.body,
+        fallbackToEmail: user?.email,
+      });
+      successResponse(res, 200, "Test email sent", result);
     } catch (e) {
       next(e);
     }

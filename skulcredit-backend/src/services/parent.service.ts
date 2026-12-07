@@ -1144,7 +1144,7 @@ class ParentService {
       institutionTypeName: string;
       gradeLevel: string;
       tuitionAmount: number;
-      repaymentPlanId: "full" | "2month" | "3month" | "6month";
+      repaymentPlanId: "full" | "2month" | "3month" | "4month" | "6month";
       tenor: number;
       academicSession?: string;
       term?: string;
@@ -1267,6 +1267,18 @@ class ParentService {
     }
 
     const effectiveTenor = schoolTermService.computeEffectiveTenor(activeTerm);
+    const planTenorMap: Record<string, number> = {
+      full: 1,
+      "2month": 2,
+      "3month": 3,
+      "4month": 4,
+      "6month": 6,
+    };
+    const requestedTenor =
+      Number.isFinite(Number(payload.tenor)) && Number(payload.tenor) > 0
+        ? Math.round(Number(payload.tenor))
+        : planTenorMap[payload.repaymentPlanId];
+    const selectedTenor = requestedTenor ?? effectiveTenor;
 
     const referenceNumber = generateReference();
 
@@ -1277,7 +1289,7 @@ class ParentService {
       catalogSchoolId: catalogSchool!.id,
       schoolId: partnerSchool?.id ?? null,
       amountRequested: payload.tuitionAmount,
-      tenor: effectiveTenor,
+      tenor: selectedTenor,
       status: partnerSchool ? "school_verification" : "pending",
       termsAccepted: true,
       termsAcceptedAt: new Date(),
@@ -1304,7 +1316,7 @@ class ParentService {
     UserRepository.findById(userId)
       .then((user) => {
         if (!user?.email) return;
-        const planLabel = formatTenorLabel(payload.tenor);
+        const planLabel = formatTenorLabel(selectedTenor);
         const amountFormatted = formatNaira(payload.tuitionAmount);
 
         if (!isManualSchool) {

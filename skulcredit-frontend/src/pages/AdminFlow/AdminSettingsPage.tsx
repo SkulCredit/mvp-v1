@@ -267,16 +267,26 @@ const AdminSettingsPage: React.FC = () => {
     }
   };
 
+  const [testRecipient, setTestRecipient] = useState("");
+
   const handleTestEmail = async () => {
     setTestSending(true);
     try {
-      await apiClient.post("/admin/settings/notifications/test-email", {
-        smtpHost, smtpPort: Number(smtpPort), smtpUser, smtpPass,
-        fromName: smtpFrom, toEmail: smtpUser,
+      const resp = await apiClient.post("/admin/settings/notifications/test-email", {
+        smtpHost,
+        smtpPort: Number(smtpPort),
+        smtpUser,
+        smtpPass,
+        fromName: smtpFrom,
+        toEmail: testRecipient.trim() || undefined,
       });
-      toastSuccess(`Test email sent to ${smtpUser}.`);
-    } catch {
-      toastError("Test email failed.");
+      const sentTo = (resp.data as { data?: { sentTo?: string } })?.data?.sentTo;
+      toastSuccess(`Test email sent to ${sentTo || testRecipient.trim() || "your email"}.`);
+    } catch (err: unknown) {
+      const msg =
+        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ??
+        "Test email failed.";
+      toastError(msg);
     } finally {
       setTestSending(false);
     }
@@ -480,11 +490,14 @@ const AdminSettingsPage: React.FC = () => {
         <Row label="Username / Email">
           <input value={smtpUser} onChange={e => setSmtpUser(e.target.value)} className={inputCls + " max-w-sm"} />
         </Row>
-        <Row label="Password">
+        <Row label="Password" hint="Leave blank to use the server's configured SMTP">
           <input type="password" value={smtpPass} onChange={e => setSmtpPass(e.target.value)} placeholder="••••••••••••" className={inputCls + " max-w-sm"} />
         </Row>
         <Row label="From Name">
           <input value={smtpFrom} onChange={e => setSmtpFrom(e.target.value)} className={inputCls + " max-w-sm"} />
+        </Row>
+        <Row label="Test Recipient" hint="Optional — defaults to your signed-in admin email">
+          <input type="email" value={testRecipient} onChange={e => setTestRecipient(e.target.value)} placeholder="admin@getskulcreditng.com" className={inputCls + " max-w-sm"} />
         </Row>
         <div className="flex items-center gap-3 pt-2">
           <Btn label={testSending ? "Sending…" : "Send Test Email"} loading={testSending}

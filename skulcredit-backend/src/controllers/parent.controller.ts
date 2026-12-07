@@ -1,4 +1,4 @@
-﻿import { Request, Response, NextFunction } from "express";
+import { Request, Response, NextFunction } from "express";
 import parentService from "../services/parent.service";
 import schoolTermService from "../services/schoolTerm.service";
 import { successResponse } from "../utils/response";
@@ -513,7 +513,7 @@ class ParentController {
           institutionTypeName: string;
           gradeLevel: string;
           tuitionAmount: number;
-          repaymentPlanId: "full" | "3month" | "6month";
+          repaymentPlanId: "full" | "2month" | "3month" | "4month" | "6month";
           tenor: number;
           academicSession?: string;
           term?: string;

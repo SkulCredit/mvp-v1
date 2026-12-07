@@ -3,6 +3,24 @@ import Icon from "../../components/Icon";
 import apiClient from "../../services/apiClient";
 import { AxiosError } from "axios";
 
+interface FundingPartnerContact {
+  id?: string;
+  fullName: string;
+  email: string;
+  phone: string | null;
+  position: string | null;
+  isPrimary: boolean;
+}
+
+interface ContactFormRow {
+  id?: string;
+  fullName: string;
+  email: string;
+  phone: string;
+  position: string;
+  isPrimary: boolean;
+}
+
 interface FundingPartner {
   id: string;
   name: string;
@@ -12,6 +30,7 @@ interface FundingPartner {
   status: "active" | "inactive";
   notes: string | null;
   createdAt: string;
+  contacts?: FundingPartnerContact[];
 }
 
 type ModalMode = "add" | "edit";
@@ -23,6 +42,7 @@ interface FormState {
   contactPerson: string;
   status: "active" | "inactive";
   notes: string;
+  contacts: ContactFormRow[];
 }
 
 const EMPTY_FORM: FormState = {
@@ -32,6 +52,7 @@ const EMPTY_FORM: FormState = {
   contactPerson: "",
   status: "active",
   notes: "",
+  contacts: [],
 };
 
 const initials = (name: string) =>
@@ -107,6 +128,14 @@ const AdminFundingPartnersPage: React.FC = () => {
       contactPerson: p.contactPerson ?? "",
       status: p.status,
       notes: p.notes ?? "",
+      contacts: (p.contacts ?? []).map((c) => ({
+        id: c.id,
+        fullName: c.fullName,
+        email: c.email,
+        phone: c.phone ?? "",
+        position: c.position ?? "",
+        isPrimary: c.isPrimary,
+      })),
     });
     setFormError("");
     setModalOpen(true);
@@ -121,6 +150,48 @@ const AdminFundingPartnersPage: React.FC = () => {
     setForm((prev) => ({ ...prev, [name]: value }));
   };
 
+  const addContactRow = () => {
+    setForm((prev) => ({
+      ...prev,
+      contacts: [
+        ...prev.contacts,
+        {
+          fullName: "",
+          email: "",
+          phone: "",
+          position: "",
+          isPrimary: prev.contacts.length === 0,
+        },
+      ],
+    }));
+  };
+
+  const updateContactRow = (
+    idx: number,
+    field: keyof ContactFormRow,
+    value: string | boolean,
+  ) => {
+    setForm((prev) => ({
+      ...prev,
+      contacts: prev.contacts.map((row, i) => {
+        if (field === "isPrimary") {
+          return { ...row, isPrimary: i === idx };
+        }
+        return i === idx ? { ...row, [field]: value } : row;
+      }),
+    }));
+  };
+
+  const removeContactRow = (idx: number) => {
+    setForm((prev) => {
+      const next = prev.contacts.filter((_, i) => i !== idx);
+      if (next.length > 0 && !next.some((c) => c.isPrimary)) {
+        next[0] = { ...next[0], isPrimary: true };
+      }
+      return { ...prev, contacts: next };
+    });
+  };
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.name.trim()) {
@@ -131,9 +202,25 @@ const AdminFundingPartnersPage: React.FC = () => {
       setFormError("Email address is required.");
       return;
     }
+    for (const c of form.contacts) {
+      if ((c.fullName.trim() && !c.email.trim()) || (!c.fullName.trim() && c.email.trim())) {
+        setFormError("Each contact person must have both a name and an email address.");
+        return;
+      }
+    }
     setFormError("");
     setSaving(true);
     try {
+      const cleanedContacts = form.contacts
+        .filter((c) => c.fullName.trim() && c.email.trim())
+        .map((c) => ({
+          ...(c.id ? { id: c.id } : {}),
+          fullName: c.fullName.trim(),
+          email: c.email.trim().toLowerCase(),
+          phone: c.phone.trim() || null,
+          position: c.position.trim() || null,
+          isPrimary: c.isPrimary,
+        }));
       const payload = {
         name: form.name.trim(),
         email: form.email.trim().toLowerCase(),
@@ -141,6 +228,7 @@ const AdminFundingPartnersPage: React.FC = () => {
         contactPerson: form.contactPerson.trim() || null,
         status: form.status,
         notes: form.notes.trim() || null,
+        contacts: cleanedContacts,
       };
       if (modalMode === "add") {
         await apiClient.post("/admin/funding-partners", payload);
@@ -368,7 +456,20 @@ const AdminFundingPartnersPage: React.FC = () => {
                         {p.phone ?? "—"}
                       </td>
                       <td className="px-5 py-4 text-slate-700">
-                        {p.contactPerson ?? "—"}
+                        {p.contacts && p.contacts.length > 0 ? (
+                          <div className="space-y-0.5">
+                            <span className="font-medium">
+                              {(p.contacts.find((c) => c.isPrimary) ?? p.contacts[0]).fullName}
+                            </span>
+                            {p.contacts.length > 1 && (
+                              <span className="ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600">
+                                +{p.contacts.length - 1} more
+                              </span>
+                            )}
+                          </div>
+                        ) : (
+                          p.contactPerson ?? "—"
+                        )}
                       </td>
                       <td className="px-5 py-4">
                         <span
@@ -444,7 +545,7 @@ const AdminFundingPartnersPage: React.FC = () => {
             className="absolute inset-0 bg-black/40 backdrop-blur-sm"
             onClick={() => setModalOpen(false)}
           />
-          <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-lg p-6 animate-fade-in-up">
+          <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 animate-fade-in-up">
             <h3
               id="fp-modal-title"
               className="text-lg font-bold text-slate-900 mb-1"
@@ -525,6 +626,82 @@ const AdminFundingPartnersPage: React.FC = () => {
                     <option value="active">Active — receives disbursement emails</option>
                     <option value="inactive">Inactive — paused, no emails sent</option>
                   </select>
+                </div>
+
+                <div className="sm:col-span-2">
+                  <div className="flex items-center justify-between mb-2">
+                    <label className="block text-xs font-semibold text-slate-600">
+                      Contact Persons ({form.contacts.length})
+                    </label>
+                    <button
+                      type="button"
+                      onClick={addContactRow}
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#881337] hover:underline"
+                    >
+                      + Add Contact Person
+                    </button>
+                  </div>
+                  {form.contacts.length === 0 ? (
+                    <p className="text-xs text-slate-400 rounded-xl border border-dashed border-slate-200 px-4 py-3">
+                      No additional contact persons added yet. Click &ldquo;+ Add Contact Person&rdquo; to add multiple contacts for this funding partner.
+                    </p>
+                  ) : (
+                    <div className="space-y-3">
+                      {form.contacts.map((c, idx) => (
+                        <div
+                          key={c.id ?? `new-${idx}`}
+                          className="rounded-xl border border-slate-200 bg-slate-50/60 p-3 space-y-2.5"
+                        >
+                          <div className="flex items-center justify-between">
+                            <label className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 cursor-pointer">
+                              <input
+                                type="radio"
+                                name="primaryContact"
+                                checked={c.isPrimary}
+                                onChange={() => updateContactRow(idx, "isPrimary", true)}
+                                className="accent-[#881337]"
+                              />
+                              Primary Contact
+                            </label>
+                            <button
+                              type="button"
+                              onClick={() => removeContactRow(idx)}
+                              className="text-xs font-semibold text-red-600 hover:underline"
+                            >
+                              Remove
+                            </button>
+                          </div>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <input
+                              value={c.fullName}
+                              onChange={(e) => updateContactRow(idx, "fullName", e.target.value)}
+                              placeholder="Full name *"
+                              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#881337]"
+                            />
+                            <input
+                              type="email"
+                              value={c.email}
+                              onChange={(e) => updateContactRow(idx, "email", e.target.value)}
+                              placeholder="Email address *"
+                              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#881337]"
+                            />
+                            <input
+                              value={c.phone}
+                              onChange={(e) => updateContactRow(idx, "phone", e.target.value)}
+                              placeholder="Phone number"
+                              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#881337]"
+                            />
+                            <input
+                              value={c.position}
+                              onChange={(e) => updateContactRow(idx, "position", e.target.value)}
+                              placeholder="Role / Position"
+                              className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 outline-none focus:border-[#881337]"
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 <div className="sm:col-span-2">

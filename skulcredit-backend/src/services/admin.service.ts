@@ -2433,9 +2433,87 @@ class AdminService {
   }
 
   async getFundingPartner(id: string) {
-    const fp = await FundingPartner.findByPk(id);
+    const fp = await FundingPartner.findByPk(id, {
+      include: [
+        {
+          model: FundingPartnerContact,
+          as: "contacts",
+          where: { status: "active" },
+          required: false,
+        },
+      ],
+    });
     if (!fp) throw new ApiError(404, "Funding partner not found");
     return fp;
+  }
+
+  private async _syncFundingPartnerContacts(
+    fundingPartnerId: string,
+    contacts: Array<{
+      id?: string;
+      fullName: string;
+      email: string;
+      phone?: string | null;
+      position?: string | null;
+      isPrimary?: boolean;
+    }>,
+  ) {
+    const cleaned = contacts
+      .map((c) => ({
+        id: c.id,
+        fullName: c.fullName?.trim() ?? "",
+        email: c.email?.trim().toLowerCase() ?? "",
+        phone: c.phone?.trim() || null,
+        position: c.position?.trim() || null,
+        isPrimary: Boolean(c.isPrimary),
+      }))
+      .filter((c) => c.fullName && c.email);
+
+    const hasPrimary = cleaned.some((c) => c.isPrimary);
+    if (!hasPrimary && cleaned.length > 0) {
+      cleaned[0].isPrimary = true;
+    }
+
+    const keptIds: string[] = [];
+    for (const contact of cleaned) {
+      if (contact.id) {
+        const existing = await FundingPartnerContact.findOne({
+          where: { id: contact.id, fundingPartnerId },
+        });
+        if (existing) {
+          await existing.update({
+            fullName: contact.fullName,
+            email: contact.email,
+            phone: contact.phone,
+            position: contact.position,
+            isPrimary: contact.isPrimary,
+            status: "active",
+          });
+          keptIds.push(existing.id);
+          continue;
+        }
+      }
+      const created = await FundingPartnerContact.create({
+        fundingPartnerId,
+        fullName: contact.fullName,
+        email: contact.email,
+        phone: contact.phone,
+        position: contact.position,
+        isPrimary: contact.isPrimary,
+        status: "active",
+      });
+      keptIds.push(created.id);
+    }
+
+    await FundingPartnerContact.update(
+      { status: "inactive", isPrimary: false },
+      {
+        where: {
+          fundingPartnerId,
+          ...(keptIds.length > 0 ? { id: { [Op.notIn]: keptIds } } : {}),
+        },
+      },
+    );
   }
 
   async createFundingPartner(payload: {
@@ -2445,6 +2523,14 @@ class AdminService {
     contactPerson?: string | null;
     status?: "active" | "inactive";
     notes?: string | null;
+    contacts?: Array<{
+      id?: string;
+      fullName: string;
+      email: string;
+      phone?: string | null;
+      position?: string | null;
+      isPrimary?: boolean;
+    }>;
   }) {
     const existing = await FundingPartner.findOne({
       where: { email: payload.email },
@@ -2454,7 +2540,12 @@ class AdminService {
         409,
         "A funding partner with this email already exists",
       );
-    return FundingPartner.create(payload as never);
+    const { contacts, ...partnerFields } = payload;
+    const fp = await FundingPartner.create(partnerFields as never);
+    if (Array.isArray(contacts) && contacts.length > 0) {
+      await this._syncFundingPartnerContacts(fp.id, contacts);
+    }
+    return this.getFundingPartner(fp.id);
   }
 
   async updateFundingPartner(
@@ -2466,6 +2557,14 @@ class AdminService {
       contactPerson?: string | null;
       status?: "active" | "inactive";
       notes?: string | null;
+      contacts?: Array<{
+        id?: string;
+        fullName: string;
+        email: string;
+        phone?: string | null;
+        position?: string | null;
+        isPrimary?: boolean;
+      }>;
     },
   ) {
     const fp = await FundingPartner.findByPk(id);
@@ -2477,7 +2576,12 @@ class AdminService {
       if (conflict)
         throw new ApiError(409, "Email is already in use by another partner");
     }
-    return fp.update(payload as never);
+    const { contacts, ...partnerFields } = payload;
+    await fp.update(partnerFields as never);
+    if (Array.isArray(contacts)) {
+      await this._syncFundingPartnerContacts(id, contacts);
+    }
+    return this.getFundingPartner(id);
   }
 
   async deleteFundingPartner(id: string) {
@@ -2589,25 +2693,61 @@ class AdminService {
   }
 
   async testEmail(opts: {
-    smtpHost: string;
-    smtpPort: number;
-    smtpUser: string;
-    smtpPass: string;
-    fromName: string;
-    toEmail: string;
+    smtpHost?: string;
+    smtpPort?: number;
+    smtpUser?: string;
+    smtpPass?: string;
+    fromName?: string;
+    toEmail?: string;
+    fallbackToEmail?: string;
   }) {
+    const useCustomSmtp = Boolean(opts.smtpPass && opts.smtpPass.trim());
+    const host = useCustomSmtp ? opts.smtpHost?.trim() : env.smtp.host;
+    const port = useCustomSmtp
+      ? Number(opts.smtpPort || 587)
+      : env.smtp.port;
+    const user = useCustomSmtp ? opts.smtpUser?.trim() : env.smtp.user;
+    const pass = useCustomSmtp ? opts.smtpPass : env.smtp.pass;
+    const secure = useCustomSmtp
+      ? port === 465
+      : (env.smtp.secure ?? port === 465);
+
+    if (!host || !user || !pass) {
+      throw new ApiError(
+        400,
+        "SMTP password is required, or server SMTP is not configured.",
+      );
+    }
+
+    const fromAddress =
+      !useCustomSmtp && env.smtp.from
+        ? env.smtp.from
+        : `"${opts.fromName || "SkulCredit"}" <${user}>`;
+    const toEmail =
+      opts.toEmail?.trim() || opts.fallbackToEmail?.trim() || user;
+
     const transporter = nodemailer.createTransport({
-      host: opts.smtpHost,
-      port: opts.smtpPort,
-      auth: { user: opts.smtpUser, pass: opts.smtpPass },
+      host,
+      port,
+      secure,
+      auth: { user, pass },
       tls: { rejectUnauthorized: false },
     });
-    await transporter.sendMail({
-      from: `"${opts.fromName}" <${opts.smtpUser}>`,
-      to: opts.toEmail,
-      subject: "SkulCredit — Test Email",
-      text: "This is a test email from SkulCredit admin settings.",
-    });
+
+    try {
+      await transporter.sendMail({
+        from: fromAddress,
+        to: toEmail,
+        subject: "SkulCredit — Test Email",
+        text: "This is a test email from SkulCredit admin settings.",
+      });
+      return { sentTo: toEmail };
+    } catch (err) {
+      throw new ApiError(
+        400,
+        `SMTP test failed: ${(err as Error).message || "Unknown error"}`,
+      );
+    }
   }
 
   async getAdminProfile(userId: string) {
