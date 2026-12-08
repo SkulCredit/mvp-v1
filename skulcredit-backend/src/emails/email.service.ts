@@ -410,6 +410,37 @@ class EmailService {
       html:    managerEscalationTemplate(opts),
     });
   }
+  async sendAdminNewApplicationAlert(opts: {
+    email: string;
+    referenceNumber: string;
+    parentName: string;
+    studentName: string;
+    schoolName: string;
+    amount: string;
+    repaymentPlan: string;
+    adminUrl: string;
+  }): Promise<void> {
+    await this.send({
+      to: opts.email,
+      subject: `New Loan Application — ${opts.referenceNumber}`,
+      text: `New application ${opts.referenceNumber} from ${opts.parentName} for ${opts.studentName} (${opts.schoolName}) — ${opts.amount} (${opts.repaymentPlan}). Review: ${opts.adminUrl}`,
+      html: `
+        <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;">
+          <h2 style="color:#78123F;margin-bottom:8px;">New Loan Application Submitted</h2>
+          <p style="font-size:14px;color:#4b5563;">A new tuition financing application has been submitted and is awaiting review.</p>
+          <table style="width:100%;border-collapse:collapse;margin:16px 0;font-size:14px;">
+            <tr><td style="padding:6px 0;color:#6b7280;">Reference</td><td style="padding:6px 0;font-weight:600;">${opts.referenceNumber}</td></tr>
+            <tr><td style="padding:6px 0;color:#6b7280;">Parent</td><td style="padding:6px 0;">${opts.parentName}</td></tr>
+            <tr><td style="padding:6px 0;color:#6b7280;">Student</td><td style="padding:6px 0;">${opts.studentName}</td></tr>
+            <tr><td style="padding:6px 0;color:#6b7280;">School</td><td style="padding:6px 0;">${opts.schoolName}</td></tr>
+            <tr><td style="padding:6px 0;color:#6b7280;">Tuition Amount</td><td style="padding:6px 0;font-weight:600;">${opts.amount}</td></tr>
+            <tr><td style="padding:6px 0;color:#6b7280;">Repayment Plan</td><td style="padding:6px 0;">${opts.repaymentPlan}</td></tr>
+          </table>
+          <a href="${opts.adminUrl}" style="display:inline-block;background:#78123F;color:#ffffff;text-decoration:none;padding:10px 18px;border-radius:8px;font-size:14px;font-weight:600;">View Application</a>
+        </div>
+      `,
+    });
+  }
 }
 
 export default new EmailService();

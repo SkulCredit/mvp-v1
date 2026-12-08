@@ -390,7 +390,7 @@ const ParentDashboardHomePage: React.FC = () => {
               </svg>
             }
             label="Total Approved"
-            value={`₦${stats.totalApprovedAmount.toLocaleString()}`}
+            value={`₦${Math.ceil(Number(stats.totalApprovedAmount || 0)).toLocaleString()}`}
             subLabel="Approved amount"
           />
         </div>

@@ -19,6 +19,7 @@ import {
   Repayment,
   SchoolBankAccount,
   FundingPartner,
+  SystemSetting,
 } from "../models/index";
 import ApiError from "../utils/apiError";
 import env from "../config/env";
@@ -833,9 +834,13 @@ class ParentService {
       }),
     ]);
 
-    const totalApprovedAmount = (
-      approvedLoans as unknown as Array<{ amountApproved: number | null }>
-    ).reduce((sum, loan) => sum + (loan.amountApproved ?? 0), 0);
+    const totalApprovedAmount = Math.ceil(
+      (
+        approvedLoans as unknown as Array<{
+          amountApproved: number | string | null;
+        }>
+      ).reduce((sum, loan) => sum + Number(loan.amountApproved ?? 0), 0),
+    );
 
     const hasSchoolRequest = schoolRequests.length > 0;
 
@@ -1318,6 +1323,20 @@ class ParentService {
         if (!user?.email) return;
         const planLabel = formatTenorLabel(selectedTenor);
         const amountFormatted = formatNaira(payload.tuitionAmount);
+
+        this._notifyAdminsNewApplication({
+          referenceNumber: application.referenceNumber ?? "",
+          parentName: `${parent.firstName} ${parent.lastName}`.trim() || "Parent",
+          studentName: `${student.firstName} ${student.lastName}`.trim(),
+          schoolName: catalogSchool?.name ?? manualSchoolName ?? "—",
+          amount: amountFormatted,
+          repaymentPlan: planLabel,
+          applicationId: application.id,
+        }).catch((err) =>
+          logger.warn(
+            `[parent.service] Admin new-application alert failed: ${(err as Error).message}`,
+          ),
+        );
 
         if (!isManualSchool) {
           emailService
@@ -2089,6 +2108,53 @@ class ParentService {
       await application.update({ mandateStatus: "cancelled" });
     }
     return application;
+  }
+
+  private async _notifyAdminsNewApplication(opts: {
+    referenceNumber: string;
+    parentName: string;
+    studentName: string;
+    schoolName: string;
+    amount: string;
+    repaymentPlan: string;
+    applicationId: string;
+  }): Promise<void> {
+    const notifRow = await SystemSetting.findOne({
+      where: { section: "notifications" },
+    });
+    const settings = (notifRow?.settings ?? {}) as Record<string, unknown>;
+    if (settings.emailNotifs === false || settings.alertApp === false) return;
+
+    const admins = await User.findAll({
+      where: { role: "admin", isActive: true },
+      attributes: ["email"],
+    });
+    const emails = Array.from(
+      new Set(admins.map((a) => a.email).filter(Boolean)),
+    );
+    if (emails.length === 0) return;
+
+    const frontendUrl =
+      process.env.FRONTEND_URL ??
+      (process.env.NODE_ENV === "production" || process.env.VERCEL
+        ? "https://getskulcreditng.com"
+        : "http://localhost:3000");
+    const adminUrl = `${frontendUrl}/admin/applications/${opts.applicationId}`;
+
+    await Promise.allSettled(
+      emails.map((email) =>
+        emailService.sendAdminNewApplicationAlert({
+          email,
+          referenceNumber: opts.referenceNumber,
+          parentName: opts.parentName,
+          studentName: opts.studentName,
+          schoolName: opts.schoolName,
+          amount: opts.amount,
+          repaymentPlan: opts.repaymentPlan,
+          adminUrl,
+        }),
+      ),
+    );
   }
 }
 export default new ParentService();
