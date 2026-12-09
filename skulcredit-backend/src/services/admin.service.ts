@@ -1771,8 +1771,7 @@ class AdminService {
     if (partner.status !== "active")
       throw new ApiError(400, "Funding partner is not active");
 
-    let recipientEmail = partner.email;
-    let recipientName = partner.name;
+    const recipientMap = new Map<string, { email: string; name: string }>();
 
     if (contactId) {
       const contact = await FundingPartnerContact.findOne({
@@ -1780,22 +1779,30 @@ class AdminService {
       });
       if (!contact)
         throw new ApiError(404, "Funding partner contact not found");
-      recipientEmail = contact.email;
-      recipientName = contact.fullName;
-    } else {
-      const primaryContact = await FundingPartnerContact.findOne({
-        where: { fundingPartnerId, isPrimary: true, status: "active" },
+      recipientMap.set(contact.email.toLowerCase(), {
+        email: contact.email,
+        name: contact.fullName,
       });
-      const fallbackContact =
-        primaryContact ??
-        (await FundingPartnerContact.findOne({
-          where: { fundingPartnerId, status: "active" },
-        }));
-      if (fallbackContact) {
-        recipientEmail = fallbackContact.email;
-        recipientName = fallbackContact.fullName;
+    } else {
+      if (partner.email) {
+        recipientMap.set(partner.email.toLowerCase(), {
+          email: partner.email,
+          name: partner.name,
+        });
+      }
+      const activeContacts = await FundingPartnerContact.findAll({
+        where: { fundingPartnerId, status: "active" },
+      });
+      for (const c of activeContacts) {
+        if (c.email) {
+          recipientMap.set(c.email.toLowerCase(), {
+            email: c.email,
+            name: c.fullName || partner.name,
+          });
+        }
       }
     }
+    const recipients = Array.from(recipientMap.values());
 
     const fullApp = await LoanApplication.findByPk(loanId, {
       include: [
@@ -1924,29 +1931,33 @@ class AdminService {
       );
     });
 
-    await emailService.sendFundingRequest({
-      email: recipientEmail,
-      recipientName: recipientName,
-      referenceNumber: fa.referenceNumber ?? fa.id,
-      parentName:
-        `${fa.parent?.firstName ?? ""} ${fa.parent?.lastName ?? ""}`.trim(),
-      studentName:
-        `${fa.student?.firstName ?? ""} ${fa.student?.lastName ?? ""}`.trim(),
-      admissionNumber: fa.student?.studentId ?? "N/A",
-      gradeLevel: fa.student?.gradeLevel ?? "N/A",
-      schoolName: fa.catalogSchool?.name ?? "N/A",
-      schoolTier: fa.catalogSchool?.tier
-        ? `Tier ${fa.catalogSchool.tier}`
-        : "N/A",
-      repaymentPlan: tenorLabel,
-      serviceChargePaid: serviceChargeFmt,
-      amountToDisburse: amountFmt,
-      bankName,
-      accountNumber,
-      accountName,
-      scheduleRows,
-      adminLink: disbursementUrl,
-    });
+    await Promise.allSettled(
+      recipients.map((recipient) =>
+        emailService.sendFundingRequest({
+          email: recipient.email,
+          recipientName: recipient.name,
+          referenceNumber: fa.referenceNumber ?? fa.id,
+          parentName:
+            `${fa.parent?.firstName ?? ""} ${fa.parent?.lastName ?? ""}`.trim(),
+          studentName:
+            `${fa.student?.firstName ?? ""} ${fa.student?.lastName ?? ""}`.trim(),
+          admissionNumber: fa.student?.studentId ?? "N/A",
+          gradeLevel: fa.student?.gradeLevel ?? "N/A",
+          schoolName: fa.catalogSchool?.name ?? "N/A",
+          schoolTier: fa.catalogSchool?.tier
+            ? `Tier ${fa.catalogSchool.tier}`
+            : "N/A",
+          repaymentPlan: tenorLabel,
+          serviceChargePaid: serviceChargeFmt,
+          amountToDisburse: amountFmt,
+          bankName,
+          accountNumber,
+          accountName,
+          scheduleRows,
+          adminLink: disbursementUrl,
+        }),
+      ),
+    );
     return LoanApplication.findByPk(loanId, {
       include: [
         { model: Student, as: "student" },

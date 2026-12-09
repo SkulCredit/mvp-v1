@@ -19,6 +19,7 @@ import {
   Repayment,
   SchoolBankAccount,
   FundingPartner,
+  FundingPartnerContact,
   SystemSetting,
 } from "../models/index";
 import ApiError from "../utils/apiError";
@@ -1651,14 +1652,48 @@ class ParentService {
   ): Promise<void> {
     const activePartners = await FundingPartner.findAll({
       where: { status: "active" },
+      include: [
+        {
+          model: FundingPartnerContact,
+          as: "contacts",
+          where: { status: "active" },
+          required: false,
+        },
+      ],
     });
 
+    const recipientMap = new Map<string, { email: string; name: string }>();
+    for (const partner of activePartners) {
+      if (partner.email) {
+        recipientMap.set(partner.email.toLowerCase(), {
+          email: partner.email,
+          name: partner.name,
+        });
+      }
+      const contacts =
+        (
+          partner as unknown as {
+            contacts?: Array<{ email: string; fullName: string }>;
+          }
+        ).contacts ?? [];
+      for (const c of contacts) {
+        if (c.email) {
+          recipientMap.set(c.email.toLowerCase(), {
+            email: c.email,
+            name: c.fullName || partner.name,
+          });
+        }
+      }
+    }
+
     const fallbackEmail = env.fundingPartner.email;
-    const recipients: { email: string; name: string }[] = activePartners.length
-      ? activePartners.map((p) => ({ email: p.email, name: p.name }))
-      : fallbackEmail
-        ? [{ email: fallbackEmail, name: env.fundingPartner.name }]
-        : [];
+    if (recipientMap.size === 0 && fallbackEmail) {
+      recipientMap.set(fallbackEmail.toLowerCase(), {
+        email: fallbackEmail,
+        name: env.fundingPartner.name,
+      });
+    }
+    const recipients = Array.from(recipientMap.values());
 
     if (recipients.length === 0) {
       logger.warn(
@@ -1755,30 +1790,40 @@ class ParentService {
       amount: formatNaira(s.totalAmount),
     }));
 
-    for (const recipient of recipients) {
-      await emailService.sendFundingRequest({
-        email: recipient.email,
-        recipientName: recipient.name,
-        referenceNumber: app.referenceNumber ?? app.id,
-        parentName: `${parent.firstName} ${parent.lastName}`,
-        studentName: `${student?.firstName ?? "—"} ${student?.lastName ?? ""}`,
-        admissionNumber: student?.studentId ?? "N/A",
-        gradeLevel: student?.gradeLevel ?? "N/A",
-        schoolName: catalogSchool?.name ?? "N/A",
-        schoolTier: catalogSchool?.tier ? `Tier ${catalogSchool.tier}` : "N/A",
-        repaymentPlan: tenorLabel,
-        serviceChargePaid: serviceChargeFmt,
-        amountToDisburse: amountFmt,
-        bankName: bankName,
-        accountNumber: accountNumber,
-        accountName: accountName,
-        scheduleRows,
-        adminLink: disbursementUrl,
-      });
-      logger.info(
-        `[parent.service] Funding partner email sent to ${recipient.email} for application ${app.id}`,
-      );
-    }
+    await Promise.allSettled(
+      recipients.map(async (recipient) => {
+        try {
+          await emailService.sendFundingRequest({
+            email: recipient.email,
+            recipientName: recipient.name,
+            referenceNumber: app.referenceNumber ?? app.id,
+            parentName: `${parent.firstName} ${parent.lastName}`,
+            studentName: `${student?.firstName ?? "—"} ${student?.lastName ?? ""}`,
+            admissionNumber: student?.studentId ?? "N/A",
+            gradeLevel: student?.gradeLevel ?? "N/A",
+            schoolName: catalogSchool?.name ?? "N/A",
+            schoolTier: catalogSchool?.tier
+              ? `Tier ${catalogSchool.tier}`
+              : "N/A",
+            repaymentPlan: tenorLabel,
+            serviceChargePaid: serviceChargeFmt,
+            amountToDisburse: amountFmt,
+            bankName: bankName,
+            accountNumber: accountNumber,
+            accountName: accountName,
+            scheduleRows,
+            adminLink: disbursementUrl,
+          });
+          logger.info(
+            `[parent.service] Funding partner email sent to ${recipient.email} for application ${app.id}`,
+          );
+        } catch (err) {
+          logger.error(
+            `[parent.service] Funding partner email failed for ${recipient.email} (${app.id}): ${(err as Error).message}`,
+          );
+        }
+      }),
+    );
   }
 
   private async _sendSchoolVerificationEmail(args: {
