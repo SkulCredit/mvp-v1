@@ -1319,62 +1319,71 @@ class ParentService {
       note: null,
     });
 
-    UserRepository.findById(userId)
-      .then((user) => {
-        if (!user?.email) return;
+    try {
+      const user = await UserRepository.findById(userId);
+      if (user?.email) {
         const planLabel = formatTenorLabel(selectedTenor);
         const amountFormatted = formatNaira(payload.tuitionAmount);
 
-        this._notifyAdminsNewApplication({
-          referenceNumber: application.referenceNumber ?? "",
-          parentName: `${parent.firstName} ${parent.lastName}`.trim() || "Parent",
-          studentName: `${student.firstName} ${student.lastName}`.trim(),
-          schoolName: catalogSchool?.name ?? manualSchoolName ?? "—",
-          amount: amountFormatted,
-          repaymentPlan: planLabel,
-          applicationId: application.id,
-        }).catch((err) =>
-          logger.warn(
-            `[parent.service] Admin new-application alert failed: ${(err as Error).message}`,
+        const tasks: Promise<unknown>[] = [
+          this._notifyAdminsNewApplication({
+            referenceNumber: application.referenceNumber ?? "",
+            parentName:
+              `${parent.firstName} ${parent.lastName}`.trim() || "Parent",
+            studentName: `${student.firstName} ${student.lastName}`.trim(),
+            schoolName: catalogSchool?.name ?? manualSchoolName ?? "—",
+            amount: amountFormatted,
+            repaymentPlan: planLabel,
+            applicationId: application.id,
+          }).catch((err) =>
+            logger.warn(
+              `[parent.service] Admin new-application alert failed: ${(err as Error).message}`,
+            ),
           ),
-        );
+        ];
 
         if (!isManualSchool) {
-          emailService
-            .sendApplicationReceived({
-              email: user.email,
-              parentName: parent.firstName,
-              referenceNumber: application.referenceNumber ?? "",
-              studentName: `${student.firstName} ${student.lastName}`,
-              schoolName: catalogSchool?.name ?? manualSchoolName ?? "—",
-              repaymentPlan: planLabel,
-              totalAmount: amountFormatted,
-            })
-            .catch((err) =>
-              logger.warn(
-                `[parent.service] Parent confirmation email failed: ${(err as Error).message}`,
+          tasks.push(
+            emailService
+              .sendApplicationReceived({
+                email: user.email,
+                parentName: parent.firstName,
+                referenceNumber: application.referenceNumber ?? "",
+                studentName: `${student.firstName} ${student.lastName}`,
+                schoolName: catalogSchool?.name ?? manualSchoolName ?? "—",
+                repaymentPlan: planLabel,
+                totalAmount: amountFormatted,
+              })
+              .catch((err) =>
+                logger.warn(
+                  `[parent.service] Parent confirmation email failed: ${(err as Error).message}`,
+                ),
               ),
-            );
+          );
         }
 
         if (!isManualSchool && catalogSchool) {
-          this._sendSchoolVerificationEmail({
-            application,
-            catalogSchool,
-            partnerSchool,
-            student,
-            parent,
-            parentEmail: user.email,
-          }).catch((err) =>
-            logger.warn(
-              `[parent.service] School verification email failed: ${(err as Error).message}`,
+          tasks.push(
+            this._sendSchoolVerificationEmail({
+              application,
+              catalogSchool,
+              partnerSchool,
+              student,
+              parent,
+              parentEmail: user.email,
+            }).catch((err) =>
+              logger.warn(
+                `[parent.service] School verification email failed: ${(err as Error).message}`,
+              ),
             ),
           );
         }
-      })
-      .catch(() => {
-        /* silent */
-      });
+
+        await Promise.allSettled(tasks);
+      }
+    } catch {
+      /* silent */
+    }
 
     const now = new Date().toISOString();
     const stateMachine = buildInitialStateMachine(now);
@@ -1633,11 +1642,13 @@ class ParentService {
       `[parent.service] Repayment schedule created | application=${application.id} | installments=${tenor} | debitDay=${debitDay}`,
     );
 
-    this._notifyFundingPartner(application, parent).catch((err) =>
+    try {
+      await this._notifyFundingPartner(application, parent);
+    } catch (err) {
       logger.warn(
         `[parent.service] Funding partner email failed: ${(err as Error).message}`,
-      ),
-    );
+      );
+    }
 
     const refreshed = await LoanApplication.findByPk(application.id);
     return {

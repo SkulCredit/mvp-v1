@@ -1937,7 +1937,7 @@ class AdminService {
       );
     });
 
-    await Promise.allSettled(
+    const results = await Promise.allSettled(
       recipients.map((recipient) =>
         emailService.sendFundingRequest({
           email: recipient.email,
@@ -1964,6 +1964,13 @@ class AdminService {
         }),
       ),
     );
+    results.forEach((res, idx) => {
+      if (res.status === "rejected") {
+        logger.error(
+          `[admin.service] Disbursement email failed for ${recipients[idx]?.email}: ${(res.reason as Error)?.message ?? res.reason}`,
+        );
+      }
+    });
     return LoanApplication.findByPk(loanId, {
       include: [
         { model: Student, as: "student" },
