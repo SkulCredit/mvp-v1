@@ -244,6 +244,10 @@ router.post(
 );
 
 router.get("/dashboard", parentController.getDashboard.bind(parentController));
+router.get(
+  "/payment-accounts",
+  parentController.getPaymentAccounts.bind(parentController),
+);
 
 /**
  * @swagger

@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import Icon from "../../components/Icon";
 import { AppFlowHeader } from "../../components/layout";
 import { parentService } from "../../services/parentService";
+import apiClient from "../../services/apiClient";
 import { AxiosError } from "axios";
 
 interface StudentDetails {
@@ -55,8 +56,38 @@ const ServiceChargePage: React.FC = () => {
     tenor?: number;
   } | null>(null);
 
+  const [serviceChargeAccount, setServiceChargeAccount] = useState(
+    SERVICE_CHARGE_ACCOUNT,
+  );
+
   const effectiveApplicationId =
     urlApplicationId ?? storedDetails.applicationId;
+
+  useEffect(() => {
+    apiClient
+      .get<{
+        data?: {
+          serviceChargeAccount?: {
+            bankName?: string;
+            accountNumber?: string;
+            accountName?: string;
+          };
+        };
+      }>("/parents/payment-accounts")
+      .then((res) => {
+        const acct = res.data?.data?.serviceChargeAccount;
+        if (acct?.bankName && acct?.accountNumber && acct?.accountName) {
+          setServiceChargeAccount({
+            bankName: acct.bankName,
+            accountNumber: acct.accountNumber,
+            accountName: acct.accountName,
+          });
+        }
+      })
+      .catch(() => {
+        // Keep default Wema Bank service charge account
+      });
+  }, []);
 
   // Load application details
   useEffect(() => {
@@ -431,17 +462,17 @@ const ServiceChargePage: React.FC = () => {
                             {
                               field: "bankName",
                               label: "Bank Name",
-                              value: SERVICE_CHARGE_ACCOUNT.bankName,
+                              value: serviceChargeAccount.bankName,
                             },
                             {
                               field: "accountNumber",
                               label: "Account Number",
-                              value: SERVICE_CHARGE_ACCOUNT.accountNumber,
+                              value: serviceChargeAccount.accountNumber,
                             },
                             {
                               field: "accountName",
                               label: "Account Name",
-                              value: SERVICE_CHARGE_ACCOUNT.accountName,
+                              value: serviceChargeAccount.accountName,
                             },
                             {
                               field: "amount",

@@ -1970,7 +1970,7 @@ class ParentService {
       0,
     );
 
-    if (ref.startsWith("CARD-")) {
+    if (ref.startsWith("CARD-") || ref.startsWith("MANUAL-")) {
       amountPaid = 0;
     } else {
       const txn = await aletpayService.getTransaction(ref);
@@ -2153,6 +2153,28 @@ class ParentService {
       await application.update({ mandateStatus: "cancelled" });
     }
     return application;
+  }
+
+  async getPaymentAccounts() {
+    const row = await SystemSetting.findOne({ where: { section: "platform" } });
+    const plat = (row?.settings ?? {}) as Record<string, unknown>;
+    return {
+      repaymentAccount: {
+        bankName: String(plat.repaymentBankName ?? "Moniepoint MFB"),
+        accountNumber: String(plat.repaymentAccountNumber ?? "6991437150"),
+        accountName: String(
+          plat.repaymentAccountName ??
+            "Eureka Fortunato Technologies - Skulcredit",
+        ),
+      },
+      serviceChargeAccount: {
+        bankName: String(plat.serviceChargeBankName ?? "Wema Bank"),
+        accountNumber: String(plat.serviceChargeAccountNumber ?? "0128265488"),
+        accountName: String(
+          plat.serviceChargeAccountName ?? "Eureka Fortunato Technologies",
+        ),
+      },
+    };
   }
 
   private async _notifyAdminsNewApplication(opts: {

@@ -695,6 +695,19 @@ class ParentController {
       next(error);
     }
   }
+
+  async getPaymentAccounts(
+    _req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> {
+    try {
+      const result = await parentService.getPaymentAccounts();
+      successResponse(res, 200, "Payment accounts fetched", result);
+    } catch (error) {
+      next(error);
+    }
+  }
 }
 
 export default new ParentController();

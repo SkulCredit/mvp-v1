@@ -101,6 +101,12 @@ const DEFAULT_SETTINGS: Record<string, unknown> = {
     supportPhone: "+234 800 000 0000",
     maxLoan: "5000000",
     defCharge: "23.5",
+    repaymentBankName: "Moniepoint MFB",
+    repaymentAccountNumber: "6991437150",
+    repaymentAccountName: "Eureka Fortunato Technologies - Skulcredit",
+    serviceChargeBankName: "Wema Bank",
+    serviceChargeAccountNumber: "0128265488",
+    serviceChargeAccountName: "Eureka Fortunato Technologies",
   },
   audit: {
     auditRetention: "365",
@@ -2613,16 +2619,24 @@ class AdminService {
     const map: Record<string, unknown> = {};
     for (const section of SECTIONS) {
       const row = rows.find((r) => r.section === section);
-      map[section] = row ? row.settings : DEFAULT_SETTINGS[section];
+      map[section] = row
+        ? {
+            ...(DEFAULT_SETTINGS[section] as Record<string, unknown>),
+            ...(row.settings as Record<string, unknown>),
+          }
+        : DEFAULT_SETTINGS[section];
     }
     return map;
   }
 
   async getSection(section: string) {
     const row = await SystemSetting.findOne({ where: { section } });
+    const defaults =
+      (DEFAULT_SETTINGS as Record<string, Record<string, unknown>>)[section] ??
+      {};
     return row
-      ? row.settings
-      : ((DEFAULT_SETTINGS as Record<string, unknown>)[section] ?? {});
+      ? { ...defaults, ...(row.settings as Record<string, unknown>) }
+      : defaults;
   }
 
   async upsertSection(

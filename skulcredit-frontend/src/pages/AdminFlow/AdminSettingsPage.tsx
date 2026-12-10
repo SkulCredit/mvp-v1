@@ -143,6 +143,12 @@ const AdminSettingsPage: React.FC = () => {
   const [supportPhone, setSupportPhone] = useState("+234 800 000 0000");
   const [maxLoan, setMaxLoan]           = useState("5000000");
   const [defCharge, setDefCharge]       = useState("23.5");
+  const [repaymentBankName, setRepaymentBankName] = useState("Moniepoint MFB");
+  const [repaymentAccountNumber, setRepaymentAccountNumber] = useState("6991437150");
+  const [repaymentAccountName, setRepaymentAccountName] = useState("Eureka Fortunato Technologies - Skulcredit");
+  const [serviceChargeBankName, setServiceChargeBankName] = useState("Wema Bank");
+  const [serviceChargeAccountNumber, setServiceChargeAccountNumber] = useState("0128265488");
+  const [serviceChargeAccountName, setServiceChargeAccountName] = useState("Eureka Fortunato Technologies");
 
   const [auditRetention, setAuditRetention] = useState("365");
   const [logAdmin, setLogAdmin]             = useState(true);
@@ -205,6 +211,12 @@ const AdminSettingsPage: React.FC = () => {
         if (plat.supportPhone !== undefined) setSupportPhone(plat.supportPhone);
         if (plat.maxLoan !== undefined) setMaxLoan(plat.maxLoan);
         if (plat.defCharge !== undefined) setDefCharge(plat.defCharge);
+        if (plat.repaymentBankName !== undefined) setRepaymentBankName(plat.repaymentBankName);
+        if (plat.repaymentAccountNumber !== undefined) setRepaymentAccountNumber(plat.repaymentAccountNumber);
+        if (plat.repaymentAccountName !== undefined) setRepaymentAccountName(plat.repaymentAccountName);
+        if (plat.serviceChargeBankName !== undefined) setServiceChargeBankName(plat.serviceChargeBankName);
+        if (plat.serviceChargeAccountNumber !== undefined) setServiceChargeAccountNumber(plat.serviceChargeAccountNumber);
+        if (plat.serviceChargeAccountName !== undefined) setServiceChargeAccountName(plat.serviceChargeAccountName);
 
         const aud = d.audit ?? {};
         if (aud.auditRetention !== undefined) setAuditRetention(aud.auditRetention);
@@ -224,7 +236,11 @@ const AdminSettingsPage: React.FC = () => {
         security: { twoFa, twoFaMethod, jwtExpiry, refreshExpiry, sessionTimeout, maxAttempts, lockout, minPwLen, reqUpper, reqNum, reqSym, ipWhitelist, ipList, forcedRoles },
         database: { backupEnabled, backupSchedule, backupTime, backupRetention, backupDest, s3Bucket },
         notifications: { emailNotifs, smsNotifs, inAppNotifs, alertApp, alertDisb, alertRepay, alertKyc, alertLogin, smtpHost, smtpPort, smtpUser, smtpFrom, smtpPass },
-        platform: { maintenance, maintMsg, newAppsOn, disbOn, platformName, brand, supportEmail, supportPhone, maxLoan, defCharge },
+        platform: {
+          maintenance, maintMsg, newAppsOn, disbOn, platformName, brand, supportEmail, supportPhone, maxLoan, defCharge,
+          repaymentBankName, repaymentAccountNumber, repaymentAccountName,
+          serviceChargeBankName, serviceChargeAccountNumber, serviceChargeAccountName,
+        },
         audit: { auditRetention, logAdmin, logApi, logExports },
       };
       await apiClient.put(`/admin/settings/${sectionKey}`, bodyMap[sectionKey]);
@@ -555,6 +571,28 @@ const AdminSettingsPage: React.FC = () => {
             <input type="number" step="0.5" min="0" max="100" value={defCharge} onChange={e => setDefCharge(e.target.value)} className={inputCls} />
             <span className="text-sm text-gray-400 shrink-0">%</span>
           </div>
+        </Row>
+
+        <SectionHead label="Repayment Bank Account" />
+        <Row label="Bank Name" hint="Shown to parents when making loan repayments">
+          <input value={repaymentBankName} onChange={e => setRepaymentBankName(e.target.value)} className={inputCls + " max-w-sm"} />
+        </Row>
+        <Row label="Account Number">
+          <input value={repaymentAccountNumber} onChange={e => setRepaymentAccountNumber(e.target.value)} className={inputCls + " max-w-sm"} />
+        </Row>
+        <Row label="Account Name">
+          <input value={repaymentAccountName} onChange={e => setRepaymentAccountName(e.target.value)} className={inputCls + " max-w-sm"} />
+        </Row>
+
+        <SectionHead label="Service Charge Bank Account" />
+        <Row label="Bank Name" hint="Shown to parents when paying upfront service charge">
+          <input value={serviceChargeBankName} onChange={e => setServiceChargeBankName(e.target.value)} className={inputCls + " max-w-sm"} />
+        </Row>
+        <Row label="Account Number">
+          <input value={serviceChargeAccountNumber} onChange={e => setServiceChargeAccountNumber(e.target.value)} className={inputCls + " max-w-sm"} />
+        </Row>
+        <Row label="Account Name">
+          <input value={serviceChargeAccountName} onChange={e => setServiceChargeAccountName(e.target.value)} className={inputCls + " max-w-sm"} />
         </Row>
 
         <SaveBar section="Platform" />
