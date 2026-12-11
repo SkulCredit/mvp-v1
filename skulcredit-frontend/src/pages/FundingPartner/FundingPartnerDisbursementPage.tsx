@@ -200,8 +200,21 @@ const FundingPartnerDisbursementPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
 
   const [detail, setDetail] = useState<ApplicationDetail | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState("");
+
+  // OTP verification state
+  const storageKey = id ? `fp_disbursement_token_${id}` : "";
+  const [fpToken, setFpToken] = useState<string>(() =>
+    storageKey ? (sessionStorage.getItem(storageKey) ?? "") : "",
+  );
+  const [partnerEmail, setPartnerEmail] = useState("");
+  const [challengeToken, setChallengeToken] = useState("");
+  const [otpCode, setOtpCode] = useState("");
+  const [otpSending, setOtpSending] = useState(false);
+  const [otpVerifying, setOtpVerifying] = useState(false);
+  const [otpError, setOtpError] = useState("");
+  const [otpNotice, setOtpNotice] = useState("");
 
   type ActionState = "idle" | "submitting" | "done_disbursed" | "done_rejected" | "error";
   const [actionState, setActionState] = useState<ActionState>("idle");
@@ -219,14 +232,86 @@ const FundingPartnerDisbursementPage: React.FC = () => {
   const [vaCopiedField, setVaCopiedField] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!id) return;
+    if (!id || !fpToken) return;
     setLoading(true);
+    setLoadError("");
     apiClient
-      .get(`/schools/disbursement/${id}`)
+      .get(`/schools/disbursement/${id}`, {
+        headers: { Authorization: `Bearer ${fpToken}` },
+      })
       .then((res) => setDetail(res.data.data as ApplicationDetail))
-      .catch(() => setLoadError("Failed to load funding request. The link may be expired or invalid."))
+      .catch((err: AxiosError<{ message?: string }>) => {
+        if (err.response?.status === 401) {
+          if (storageKey) sessionStorage.removeItem(storageKey);
+          setFpToken("");
+          setOtpError("Session expired. Please verify your email OTP again.");
+        } else {
+          setLoadError("Failed to load funding request. The link may be expired or invalid.");
+        }
+      })
       .finally(() => setLoading(false));
-  }, [id]);
+  }, [id, fpToken, storageKey]);
+
+  const handleRequestOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!id) return;
+    if (!partnerEmail.trim()) {
+      setOtpError("Please enter your registered funding partner email.");
+      return;
+    }
+    setOtpSending(true);
+    setOtpError("");
+    setOtpNotice("");
+    try {
+      const res = await apiClient.post<{
+        data: { challengeToken: string; email: string; expiresInMinutes: number };
+      }>(`/schools/disbursement/${id}/request-otp`, {
+        email: partnerEmail.trim(),
+      });
+      setChallengeToken(res.data.data.challengeToken);
+      setOtpNotice(
+        `A 6-digit verification code has been sent to ${res.data.data.email}.`,
+      );
+    } catch (err) {
+      const axErr = err as AxiosError<{ message?: string }>;
+      setOtpError(
+        axErr.response?.data?.message ??
+          "Could not send OTP. Please confirm your email is registered as a funding partner.",
+      );
+    } finally {
+      setOtpSending(false);
+    }
+  };
+
+  const handleVerifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!id || !challengeToken) return;
+    if (!otpCode.trim()) {
+      setOtpError("Please enter the 6-digit OTP sent to your email.");
+      return;
+    }
+    setOtpVerifying(true);
+    setOtpError("");
+    try {
+      const res = await apiClient.post<{ data: { token: string } }>(
+        `/schools/disbursement/${id}/verify-otp`,
+        {
+          challengeToken,
+          otp: otpCode.trim(),
+        },
+      );
+      const token = res.data.data.token;
+      if (storageKey) sessionStorage.setItem(storageKey, token);
+      setFpToken(token);
+    } catch (err) {
+      const axErr = err as AxiosError<{ message?: string }>;
+      setOtpError(
+        axErr.response?.data?.message ?? "Invalid or expired OTP. Please try again.",
+      );
+    } finally {
+      setOtpVerifying(false);
+    }
+  };
 
   const handleDisbursed = async () => {
     if (!transferRef.trim()) {
@@ -238,10 +323,16 @@ const FundingPartnerDisbursementPage: React.FC = () => {
     setActionState("submitting");
     setActionError("");
     try {
-      await apiClient.post(`/schools/applications/${id}/disbursement-callback`, {
-        action: "disbursed",
-        note: `Disbursement confirmed by funding partner. Transfer reference: ${transferRef.trim()}`,
-      });
+      await apiClient.post(
+        `/schools/applications/${id}/disbursement-callback`,
+        {
+          action: "disbursed",
+          note: `Disbursement confirmed by funding partner. Transfer reference: ${transferRef.trim()}`,
+        },
+        {
+          headers: { Authorization: `Bearer ${fpToken}` },
+        },
+      );
       setActionState("done_disbursed");
     } catch (err) {
       const axErr = err as AxiosError<{ message?: string }>;
@@ -258,10 +349,16 @@ const FundingPartnerDisbursementPage: React.FC = () => {
     setActionState("submitting");
     setActionError("");
     try {
-      await apiClient.post(`/schools/applications/${id}/disbursement-callback`, {
-        action: "rejected",
-        note: rejectReason.trim(),
-      });
+      await apiClient.post(
+        `/schools/applications/${id}/disbursement-callback`,
+        {
+          action: "rejected",
+          note: rejectReason.trim(),
+        },
+        {
+          headers: { Authorization: `Bearer ${fpToken}` },
+        },
+      );
       setActionState("done_rejected");
     } catch (err) {
       const axErr = err as AxiosError<{ message?: string }>;
@@ -297,6 +394,128 @@ const FundingPartnerDisbursementPage: React.FC = () => {
       setTimeout(() => setVaCopiedField(null), 1500);
     } catch { setVaCopiedField(null); }
   };
+
+  // ── OTP Gate (before loading application details) ──────────────────────────
+  if (!fpToken) {
+    return (
+      <div className="min-h-screen flex flex-col bg-gray-50">
+        <nav className="bg-brand px-6 py-4 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <img src="/logo_white.png" alt="SkulCredit" className="h-8 w-auto" />
+          </div>
+          <span className="text-xs font-semibold text-white/80 uppercase tracking-wider">
+            Funding Partner Verification
+          </span>
+        </nav>
+
+        <div className="flex-1 flex items-center justify-center px-4 py-12">
+          <div className="bg-white rounded-3xl shadow-md border border-gray-100 p-8 max-w-md w-full">
+            <div className="w-12 h-12 rounded-2xl bg-brand/10 flex items-center justify-center mb-5">
+              <IconShield />
+            </div>
+            <h1 className="text-xl font-extrabold text-gray-900">
+              Verify Your Identity
+            </h1>
+            <p className="text-sm text-gray-500 mt-1.5 leading-relaxed">
+              {challengeToken
+                ? "Enter the 6-digit verification code sent to your email to view the application and school bank details."
+                : "Enter your registered funding partner email to receive a one-time verification code (OTP)."}
+            </p>
+
+            {otpNotice && (
+              <div className="mt-4 rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-xs font-medium text-emerald-700">
+                {otpNotice}
+              </div>
+            )}
+
+            {otpError && (
+              <div className="mt-4 rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-xs font-medium text-red-700">
+                {otpError}
+              </div>
+            )}
+
+            {!challengeToken ? (
+              <form onSubmit={handleRequestOtp} className="mt-5 space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+                    Registered Funding Partner Email
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={partnerEmail}
+                    onChange={(e) => setPartnerEmail(e.target.value)}
+                    placeholder="e.g. disbursement@unilagmfb.com"
+                    className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm text-gray-900 outline-none focus:border-brand focus:ring-2 focus:ring-brand/10"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={otpSending}
+                  className="w-full rounded-xl bg-brand text-white font-bold py-3 text-sm hover:opacity-95 transition-opacity disabled:opacity-60 flex items-center justify-center gap-2"
+                >
+                  {otpSending && (
+                    <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  )}
+                  {otpSending ? "Sending OTP…" : "Send Verification OTP"}
+                </button>
+              </form>
+            ) : (
+              <form onSubmit={handleVerifyOtp} className="mt-5 space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+                    6-Digit OTP Code
+                  </label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    required
+                    value={otpCode}
+                    onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ""))}
+                    placeholder="Enter 6-digit code"
+                    className="w-full rounded-xl border border-gray-200 px-4 py-3 text-center text-lg font-bold tracking-[0.35em] text-gray-900 outline-none focus:border-brand focus:ring-2 focus:ring-brand/10"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={otpVerifying}
+                  className="w-full rounded-xl bg-brand text-white font-bold py-3 text-sm hover:opacity-95 transition-opacity disabled:opacity-60 flex items-center justify-center gap-2"
+                >
+                  {otpVerifying && (
+                    <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  )}
+                  {otpVerifying ? "Verifying…" : "Verify & View Application"}
+                </button>
+                <div className="flex items-center justify-between pt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setChallengeToken("");
+                      setOtpCode("");
+                      setOtpError("");
+                      setOtpNotice("");
+                    }}
+                    className="text-xs font-semibold text-gray-500 hover:text-gray-800"
+                  >
+                    Change email
+                  </button>
+                  <button
+                    type="button"
+                    disabled={otpSending}
+                    onClick={handleRequestOtp}
+                    className="text-xs font-semibold text-brand hover:underline disabled:opacity-50"
+                  >
+                    {otpSending ? "Resending…" : "Resend OTP"}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   // ── Loading ────────────────────────────────────────────────────────────────
   if (loading) {
