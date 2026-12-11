@@ -1307,6 +1307,28 @@ class AdminController {
     }
   }
 
+  async adjustRepaymentDay(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> {
+    try {
+      const { debitDay } = req.body as { debitDay: number };
+      if (debitDay == null) {
+        throw new ApiError(400, "debitDay is required");
+      }
+      const user = (req as any).user;
+      const result = await adminService.adjustRepaymentDay(
+        String(req.params.id),
+        Number(debitDay),
+        user?.userId ?? user?.id,
+      );
+      successResponse(res, 200, "Repayment day updated", result);
+    } catch (e) {
+      next(e);
+    }
+  }
+
   async updateScheduleInstallment(
     req: Request,
     res: Response,

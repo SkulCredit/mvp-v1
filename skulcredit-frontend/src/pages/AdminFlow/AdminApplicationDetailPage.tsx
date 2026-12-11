@@ -56,6 +56,14 @@ interface LoanApplicationDetail {
     user: { email: string; phoneNumber: string | null };
   };
   events: ApplicationEvent[];
+  mandateDebitDay?: number | null;
+  schedule?: Array<{
+    id: string;
+    installmentNumber: number;
+    dueDate: string;
+    totalAmount: number;
+    status: string;
+  }>;
   isUnknownSchool?: boolean;
   schoolRequest?: {
     schoolName: string;
@@ -183,6 +191,8 @@ const AdminApplicationDetailPage: React.FC = () => {
   const [decisionLoading, setDecisionLoading] = useState(false);
   const [linkGenerating, setLinkGenerating] = useState(false);
   const [generatedLink, setGeneratedLink] = useState<string | null>(null);
+  const [repayDay, setRepayDay] = useState<number>(1);
+  const [repayDaySaving, setRepayDaySaving] = useState(false);
 
   const fetchApp = useCallback(async () => {
     if (!id) return;
@@ -193,6 +203,7 @@ const AdminApplicationDetailPage: React.FC = () => {
         `/admin/loans/${id}`,
       );
       setApp(res.data.data);
+      setRepayDay(res.data.data.mandateDebitDay ?? 1);
     } catch (err) {
       setError(
         (err as { message?: string }).message ?? "Failed to load application.",
@@ -677,6 +688,100 @@ const AdminApplicationDetailPage: React.FC = () => {
                             : "Generate Verification Link for School"}
                         </button>
                       )}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Card: Repayment Day & Schedule */}
+              <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden">
+                <div className="px-5 py-4 border-b border-gray-100 bg-gray-50/50">
+                  <h2 className="text-sm font-bold text-gray-900">
+                    Repayment Day &amp; Schedule
+                  </h2>
+                  <p className="text-xs text-gray-400 mt-0.5">
+                    Adjust monthly due date based on parent&apos;s salary / pay date
+                  </p>
+                </div>
+                <div className="px-5 py-4 space-y-4">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <div className="flex-1 min-w-[140px]">
+                      <label className="block text-xs font-semibold text-gray-600 mb-1">
+                        Monthly Payday (Day of Month)
+                      </label>
+                      <select
+                        value={repayDay}
+                        onChange={(e) => setRepayDay(Number(e.target.value))}
+                        className="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#78123F]/20 focus:border-[#78123F]"
+                      >
+                        {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
+                          <option key={d} value={d}>
+                            Day {d} of every month
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={repayDaySaving}
+                      onClick={async () => {
+                        if (!id) return;
+                        setRepayDaySaving(true);
+                        try {
+                          await apiClient.patch(`/admin/loans/${id}/repayment-day`, {
+                            debitDay: repayDay,
+                          });
+                          toastSuccess(`Repayment day updated to day ${repayDay}.`);
+                          fetchApp();
+                        } catch (err) {
+                          toastError(
+                            (err as { message?: string }).message ??
+                              "Failed to update repayment day.",
+                          );
+                        } finally {
+                          setRepayDaySaving(false);
+                        }
+                      }}
+                      className="mt-5 px-4 py-2 rounded-xl text-sm font-semibold text-white transition-colors disabled:opacity-50"
+                      style={{ backgroundColor: BRAND }}
+                    >
+                      {repayDaySaving ? "Saving…" : "Update Day"}
+                    </button>
+                  </div>
+
+                  {app.schedule && app.schedule.length > 0 && (
+                    <div className="border-t border-gray-100 pt-3 space-y-2">
+                      <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                        Installments
+                      </p>
+                      <div className="divide-y divide-gray-100 rounded-xl border border-gray-100">
+                        {app.schedule.map((item) => (
+                          <div
+                            key={item.id}
+                            className="flex items-center justify-between px-3 py-2 text-xs"
+                          >
+                            <span className="font-semibold text-gray-700">
+                              #{item.installmentNumber} · {fmtDate(item.dueDate)}
+                            </span>
+                            <div className="flex items-center gap-2">
+                              <span className="font-bold text-gray-900">
+                                {fmtMoney(item.totalAmount)}
+                              </span>
+                              <span
+                                className={`px-2 py-0.5 rounded-full text-[10px] font-semibold capitalize ${
+                                  item.status === "paid"
+                                    ? "bg-green-100 text-green-700"
+                                    : item.status === "overdue"
+                                      ? "bg-red-100 text-red-700"
+                                      : "bg-gray-100 text-gray-600"
+                                }`}
+                              >
+                                {item.status}
+                              </span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
                     </div>
                   )}
                 </div>

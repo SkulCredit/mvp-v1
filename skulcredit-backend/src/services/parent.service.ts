@@ -1506,7 +1506,7 @@ class ParentService {
     amount: number;
     outstandingBalance: number;
   }[] {
-    const clampedDay = Math.min(Math.max(Math.round(debitDay), 1), 28);
+    const clampedDay = Math.min(Math.max(Math.round(debitDay), 1), 31);
     const installmentAmount = Math.round(totalAmount / tenor);
     const lastInstallmentAmount = totalAmount - installmentAmount * (tenor - 1);
 
@@ -1532,7 +1532,10 @@ class ParentService {
       const amount = isLast ? lastInstallmentAmount : installmentAmount;
       outstandingBalance -= amount;
 
-      const dueDate = new Date(year, month, clampedDay);
+      const maxDayInMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+      const dueDate = new Date(
+        Date.UTC(year, month, Math.min(clampedDay, maxDayInMonth)),
+      );
       preview.push({
         installmentNumber: i + 1,
         dueDate: dueDate.toISOString().split("T")[0],
@@ -1599,9 +1602,8 @@ class ParentService {
     const totalAmount = Number(
       application.amountApproved ?? application.amountRequested,
     );
-    const debitDay = opts.debitDay
-      ? Math.min(Math.max(Math.round(opts.debitDay), 1), 28)
-      : 1;
+    const rawDebitDay = opts.debitDay ?? application.mandateDebitDay ?? 1;
+    const debitDay = Math.min(Math.max(Math.round(rawDebitDay), 1), 31);
 
     const preview = this.getMandatePreview(tenor, totalAmount, debitDay);
 

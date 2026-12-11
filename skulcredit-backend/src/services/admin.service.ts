@@ -2231,6 +2231,56 @@ class AdminService {
     } as never);
   }
 
+  async adjustRepaymentDay(
+    loanApplicationId: string,
+    debitDay: number,
+    actorId?: string,
+  ) {
+    const day = Math.round(Number(debitDay));
+    if (!Number.isFinite(day) || day < 1 || day > 31) {
+      throw new ApiError(400, "Repayment day must be between 1 and 31");
+    }
+
+    const app = await LoanApplication.findByPk(loanApplicationId);
+    if (!app) throw new ApiError(404, "Loan application not found");
+
+    await app.update({ mandateDebitDay: day });
+
+    const schedule = await RepaymentSchedule.findAll({
+      where: { loanApplicationId },
+      order: [["installmentNumber", "ASC"]],
+    });
+
+    for (const item of schedule) {
+      if (item.status === "paid") continue;
+      const parts = String(item.dueDate).split("-").map(Number);
+      if (parts.length !== 3 || parts.some(isNaN)) continue;
+      const [year, monthOneBased] = parts;
+      const maxDay = new Date(Date.UTC(year, monthOneBased, 0)).getUTCDate();
+      const targetDay = Math.min(day, maxDay);
+      const newDueDate = `${year}-${String(monthOneBased).padStart(2, "0")}-${String(targetDay).padStart(2, "0")}`;
+      await item.update({ dueDate: newDueDate });
+    }
+
+    await ApplicationEvent.create({
+      loanApplicationId,
+      actor: "admin",
+      actorId: actorId ?? null,
+      status: app.status,
+      note: `Repayment due day adjusted to day ${day} of each month`,
+    } as never);
+
+    const updatedSchedule = await RepaymentSchedule.findAll({
+      where: { loanApplicationId },
+      order: [["installmentNumber", "ASC"]],
+    });
+
+    return {
+      mandateDebitDay: day,
+      schedule: updatedSchedule,
+    };
+  }
+
   async listDocuments(
     parentId?: string,
     category?: string,
