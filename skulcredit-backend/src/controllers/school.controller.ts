@@ -137,43 +137,6 @@ class SchoolController {
     }
   }
 
-  async requestDisbursementOtp(
-    req: Request,
-    res: Response,
-    next: NextFunction,
-  ): Promise<void> {
-    try {
-      const id = String(req.params.id);
-      const { email } = req.body as { email: string };
-      const result = await schoolService.requestDisbursementOtp(id, email);
-      successResponse(res, 200, "OTP sent to funding partner email", result);
-    } catch (error) {
-      next(error);
-    }
-  }
-
-  async verifyDisbursementOtp(
-    req: Request,
-    res: Response,
-    next: NextFunction,
-  ): Promise<void> {
-    try {
-      const id = String(req.params.id);
-      const { challengeToken, otp } = req.body as {
-        challengeToken: string;
-        otp: string;
-      };
-      const result = await schoolService.verifyDisbursementOtp(
-        id,
-        challengeToken,
-        otp,
-      );
-      successResponse(res, 200, "OTP verified successfully", result);
-    } catch (error) {
-      next(error);
-    }
-  }
-
   async getDisbursementDetails(
     req: Request,
     res: Response,
@@ -181,7 +144,6 @@ class SchoolController {
   ): Promise<void> {
     try {
       const id = String(req.params.id);
-      schoolService.assertDisbursementAccess(id, req.headers.authorization);
       const result = await schoolService.getDisbursementDetails(id);
       successResponse(
         res,
@@ -282,22 +244,11 @@ class SchoolController {
   ): Promise<void> {
     try {
       const id = String(req.params.id);
-      const actor = schoolService.assertDisbursementAccess(
-        id,
-        req.headers.authorization,
-      );
       const { action, note } = req.body as {
         action: "disbursed" | "rejected";
         note?: string;
       };
-      const fullNote = actor.email
-        ? `${note ? `${note} ` : ""}(Verified partner: ${actor.email})`
-        : note;
-      const result = await schoolService.disbursementCallback(
-        id,
-        action,
-        fullNote,
-      );
+      const result = await schoolService.disbursementCallback(id, action, note);
       successResponse(
         res,
         200,

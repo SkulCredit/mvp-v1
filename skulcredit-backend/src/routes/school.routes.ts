@@ -35,14 +35,6 @@ const router = Router();
  *       404:
  *         description: Application not found
  */
-router.post(
-  "/disbursement/:id/request-otp",
-  schoolController.requestDisbursementOtp.bind(schoolController),
-);
-router.post(
-  "/disbursement/:id/verify-otp",
-  schoolController.verifyDisbursementOtp.bind(schoolController),
-);
 router.get(
   "/disbursement/:id",
   schoolController.getDisbursementDetails.bind(schoolController),
