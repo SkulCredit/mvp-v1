@@ -137,6 +137,20 @@ class SchoolController {
     }
   }
 
+  async validateDisbursementLink(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> {
+    try {
+      const id = String(req.params.id);
+      const result = await schoolService.validateDisbursementLink(id);
+      successResponse(res, 200, "Funding request link is valid", result);
+    } catch (error) {
+      next(error);
+    }
+  }
+
   async requestDisbursementOtp(
     req: Request,
     res: Response,

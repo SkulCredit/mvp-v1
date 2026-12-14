@@ -220,6 +220,8 @@ const FundingPartnerDisbursementPage: React.FC = () => {
   const [otpVerifying, setOtpVerifying] = useState(false);
   const [otpError, setOtpError] = useState("");
   const [otpNotice, setOtpNotice] = useState("");
+  const [linkChecking, setLinkChecking] = useState(false);
+  const [linkValid, setLinkValid] = useState<boolean | null>(null);
 
   type ActionState = "idle" | "submitting" | "done_disbursed" | "done_rejected" | "error";
   const [actionState, setActionState] = useState<ActionState>("idle");
@@ -235,6 +237,35 @@ const FundingPartnerDisbursementPage: React.FC = () => {
   const [isLoadingVA, setIsLoadingVA] = useState(false);
   const [vaError, setVaError] = useState("");
   const [vaCopiedField, setVaCopiedField] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!id) {
+      setLoadError("This funding request link is invalid.");
+      setLinkValid(false);
+      return;
+    }
+    if (fpToken) {
+      setLinkValid(true);
+      return;
+    }
+    const uuidRegex =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (!uuidRegex.test(id)) {
+      setLoadError("This funding request link is invalid or does not exist.");
+      setLinkValid(false);
+      return;
+    }
+    setLinkChecking(true);
+    setLoadError("");
+    fpApi
+      .get(`/schools/disbursement/${id}/validate`)
+      .then(() => setLinkValid(true))
+      .catch(() => {
+        setLoadError("This funding request link is invalid or does not exist.");
+        setLinkValid(false);
+      })
+      .finally(() => setLinkChecking(false));
+  }, [id, fpToken]);
 
   useEffect(() => {
     if (!id || !fpToken) return;
@@ -399,6 +430,25 @@ const FundingPartnerDisbursementPage: React.FC = () => {
       setTimeout(() => setVaCopiedField(null), 1500);
     } catch { setVaCopiedField(null); }
   };
+
+  // ── Link validation / Error before OTP ─────────────────────────────────────
+  if (linkChecking || (!fpToken && linkValid === null)) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <div className="w-10 h-10 border-4 border-brand border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <TerminalCard
+        success={false}
+        title="Link Invalid or Expired"
+        body={<p>{loadError}</p>}
+      />
+    );
+  }
 
   // ── OTP Gate (before loading application details) ──────────────────────────
   if (!fpToken) {

@@ -689,6 +689,23 @@ class SchoolService {
     };
   }
 
+  private _isValidUuid(id: string): boolean {
+    return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+      id,
+    );
+  }
+
+  async validateDisbursementLink(applicationId: string) {
+    if (!this._isValidUuid(applicationId)) {
+      throw new ApiError(404, "Funding request not found");
+    }
+    const application = await LoanApplication.findByPk(applicationId, {
+      attributes: ["id"],
+    });
+    if (!application) throw new ApiError(404, "Funding request not found");
+    return { valid: true };
+  }
+
   private _signFpOtpHash(
     applicationId: string,
     email: string,
@@ -702,6 +719,9 @@ class SchoolService {
   }
 
   async requestDisbursementOtp(applicationId: string, rawEmail: string) {
+    if (!this._isValidUuid(applicationId)) {
+      throw new ApiError(404, "Funding request not found");
+    }
     const normalizedEmail = rawEmail.trim().toLowerCase();
     if (!normalizedEmail) {
       throw new ApiError(400, "Funding partner email is required");
