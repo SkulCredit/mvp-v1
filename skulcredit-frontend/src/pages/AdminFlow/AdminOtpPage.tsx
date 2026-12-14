@@ -1,7 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useNavigate, useLocation, Link } from "react-router-dom";
 import apiClient from "../../services/apiClient";
-import { tokenStorage } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -60,6 +59,7 @@ const OtpEntryScene: React.FC<{
   onSuccess: () => void;
   onLockout: () => void;
 }> = ({ email, onSuccess, onLockout }) => {
+  const { hydrateToken } = useAuth();
   const [digits, setDigits]         = useState<string[]>(Array(OTP_LENGTH).fill(""));
   const [error, setError]           = useState("");
   const [attemptsLeft, setAttemptsLeft] = useState(MAX_ATTEMPTS - getAttempts());
@@ -120,8 +120,8 @@ const OtpEntryScene: React.FC<{
       const loginRes = await apiClient.post<{ data: { accessToken: string } }>(
         "/auth/login-mfa", { email }
       );
-      // Store the access token so auth context rehydrates on dashboard load
-      tokenStorage.setAccess(loginRes.data.data.accessToken);
+      // Hydrate AuthContext + storage immediately so ProtectedRoute sees authenticated state
+      hydrateToken(loginRes.data.data.accessToken);
       clearLockout();
       onSuccess();
     } catch {

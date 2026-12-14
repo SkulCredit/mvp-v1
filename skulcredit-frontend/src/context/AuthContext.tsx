@@ -60,6 +60,7 @@ interface AuthContextValue {
     role?: string,
   ) => Promise<AuthUser>;
   setUser: React.Dispatch<React.SetStateAction<AuthUser | null>>;
+  hydrateToken: (accessToken: string) => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -376,6 +377,40 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
     [],
   );
 
+  const hydrateToken = useCallback((accessToken: string): void => {
+    tokenStorage.setAccess(accessToken);
+    const payload = parseJwt(accessToken);
+    const cachedUser = userStorage.get<AuthUser>();
+    if (payload) {
+      const freshUser: AuthUser = {
+        ...(cachedUser ?? ({} as AuthUser)),
+        id: String(payload["userId"] ?? cachedUser?.id ?? ""),
+        email: String(payload["email"] ?? cachedUser?.email ?? ""),
+        role: ((payload["roles"] as string[])?.[0]?.toLowerCase() ??
+          cachedUser?.role ??
+          "admin") as AuthUser["role"],
+        isEmailVerified:
+          (payload["security"] as { emailVerified?: boolean })
+            ?.emailVerified ??
+          cachedUser?.isEmailVerified ??
+          true,
+        isActive: true,
+        phoneNumber: cachedUser?.phoneNumber ?? null,
+        lastLogin: cachedUser?.lastLogin ?? null,
+        createdAt: cachedUser?.createdAt ?? "",
+        updatedAt: cachedUser?.updatedAt ?? "",
+        name: cachedUser?.name,
+        firstName: cachedUser?.firstName,
+        lastName: cachedUser?.lastName,
+        schoolName: cachedUser?.schoolName,
+        profilePhotoUrl: cachedUser?.profilePhotoUrl ?? null,
+      };
+      userStorage.set(freshUser);
+      setUser(freshUser);
+    }
+    setSessionState("authenticated");
+  }, []);
+
   const logout = useCallback(async (): Promise<void> => {
     try {
       await authService.logout();
@@ -398,8 +433,9 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
       logout,
       register,
       setUser,
+      hydrateToken,
     }),
-    [user, sessionState, login, logout, register],
+    [user, sessionState, login, logout, register, hydrateToken],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
