@@ -17,10 +17,20 @@ const PublicRoute: React.FC<PublicRouteProps> = ({ children }) => {
   }
 
   if (sessionState === "authenticated" && user) {
+    const next = new URLSearchParams(location.search).get("next");
     const isAdminPath = location.pathname.startsWith("/admin");
-    const dest =
+    const fallback =
       ROLE_DASHBOARD[user.role] ?? (isAdminPath ? "/admin/dashboard" : "/auth");
-    return <Navigate to={dest} replace />;
+    const validNext =
+      next &&
+      next.startsWith("/") &&
+      !next.startsWith("//") &&
+      (user.role === "admin" || user.role === "super_admin"
+        ? next.startsWith("/admin") || next.startsWith("/finance")
+        : true)
+        ? next
+        : null;
+    return <Navigate to={validNext ?? fallback} replace />;
   }
 
   return <>{children}</>;
