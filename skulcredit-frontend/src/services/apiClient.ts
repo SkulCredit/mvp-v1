@@ -16,7 +16,7 @@ const apiClient = axios.create({
 apiClient.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
     const token = tokenStorage.getAccess();
-    if (token && config.headers) {
+    if (token && config.headers && !config.headers.Authorization) {
       config.headers.Authorization = `Bearer ${token}`;
     }
     return config;
@@ -49,7 +49,9 @@ apiClient.interceptors.response.use(
     if (
       url.includes("/auth/login") ||
       url.includes("/auth/register") ||
-      url.includes("/auth/refresh-token")
+      url.includes("/auth/refresh-token") ||
+      url.includes("/schools/disbursement/") ||
+      url.includes("/disbursement-callback")
     ) {
       return Promise.reject(error);
     }

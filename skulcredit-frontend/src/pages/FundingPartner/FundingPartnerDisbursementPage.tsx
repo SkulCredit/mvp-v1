@@ -1,8 +1,13 @@
 import React, { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
-import apiClient from "../../services/apiClient";
-import { AxiosError } from "axios";
+import axios, { AxiosError } from "axios";
+import { ENV } from "../../config/env";
 import { paymentService, AletpayInitResult } from "../../services/paymentService";
+
+const fpApi = axios.create({
+  baseURL: ENV.API_BASE_URL,
+  headers: { "Content-Type": "application/json" },
+});
 
 interface ApplicationDetail {
   id: string;
@@ -235,7 +240,7 @@ const FundingPartnerDisbursementPage: React.FC = () => {
     if (!id || !fpToken) return;
     setLoading(true);
     setLoadError("");
-    apiClient
+    fpApi
       .get(`/schools/disbursement/${id}`, {
         headers: { Authorization: `Bearer ${fpToken}` },
       })
@@ -263,7 +268,7 @@ const FundingPartnerDisbursementPage: React.FC = () => {
     setOtpError("");
     setOtpNotice("");
     try {
-      const res = await apiClient.post<{
+      const res = await fpApi.post<{
         data: { challengeToken: string; email: string; expiresInMinutes: number };
       }>(`/schools/disbursement/${id}/request-otp`, {
         email: partnerEmail.trim(),
@@ -293,7 +298,7 @@ const FundingPartnerDisbursementPage: React.FC = () => {
     setOtpVerifying(true);
     setOtpError("");
     try {
-      const res = await apiClient.post<{ data: { token: string } }>(
+      const res = await fpApi.post<{ data: { token: string } }>(
         `/schools/disbursement/${id}/verify-otp`,
         {
           challengeToken,
@@ -323,7 +328,7 @@ const FundingPartnerDisbursementPage: React.FC = () => {
     setActionState("submitting");
     setActionError("");
     try {
-      await apiClient.post(
+      await fpApi.post(
         `/schools/applications/${id}/disbursement-callback`,
         {
           action: "disbursed",
@@ -349,7 +354,7 @@ const FundingPartnerDisbursementPage: React.FC = () => {
     setActionState("submitting");
     setActionError("");
     try {
-      await apiClient.post(
+      await fpApi.post(
         `/schools/applications/${id}/disbursement-callback`,
         {
           action: "rejected",
