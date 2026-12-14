@@ -361,8 +361,13 @@ const AdminOtpPage: React.FC = () => {
   const location  = useLocation();
   useAuth(); // ensures auth context is initialised
 
-  // Email passed via navigate state from login page
-  const email = (location.state as { email?: string })?.email ?? "";
+  // Email & optional next path passed via navigate state from login page
+  const navState = location.state as { email?: string; next?: string } | null;
+  const email = navState?.email ?? "";
+  const nextPath =
+    navState?.next && navState.next.startsWith("/admin")
+      ? navState.next
+      : "/admin/dashboard";
 
   const [scene, setScene] = useState<Scene>(() =>
     getLockoutRemaining() > 0 ? "denied" : "otp"
@@ -379,12 +384,16 @@ const AdminOtpPage: React.FC = () => {
   };
 
   const handleDashboard = () => {
-    navigate("/admin/dashboard", { replace: true });
+    navigate(nextPath, { replace: true });
   };
 
   const handleBack = () => {
     clearLockout();
-    navigate("/admin/auth/login", { replace: true });
+    const backUrl =
+      nextPath !== "/admin/dashboard"
+        ? `/admin/auth/login?next=${encodeURIComponent(nextPath)}`
+        : "/admin/auth/login";
+    navigate(backUrl, { replace: true });
   };
 
   return (

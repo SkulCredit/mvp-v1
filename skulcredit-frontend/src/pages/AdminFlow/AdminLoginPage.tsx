@@ -45,9 +45,13 @@ const AdminLoginPage: React.FC = () => {
       }
 
       if (data.requiresMfa) {
+        const next = params.get("next");
         // Backend already sent the OTP — redirect to OTP page
         navigate("/admin/auth/verify-otp", {
-          state: { email: email.trim() },
+          state: {
+            email: email.trim(),
+            next: next && next.startsWith("/admin") ? next : undefined,
+          },
           replace: true,
         });
         return;

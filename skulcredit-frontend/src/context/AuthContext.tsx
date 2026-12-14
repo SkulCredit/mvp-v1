@@ -146,7 +146,44 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
       const isPublicLandingOrAuth =
         path === "/" || path.startsWith("/auth") || path === "/school/onboarding";
 
-      if (!cachedUser && !tokenStorage.getAccess() && isPublicLandingOrAuth) {
+      const existingAccess = tokenStorage.getAccess();
+      const existingPayload = existingAccess ? parseJwt(existingAccess) : null;
+      const isAccessValid =
+        existingPayload &&
+        typeof existingPayload["exp"] === "number" &&
+        (existingPayload["exp"] as number) * 1000 > Date.now() + 10_000;
+
+      if (isAccessValid && existingPayload) {
+        const freshUser: AuthUser = {
+          ...(cachedUser ?? ({} as AuthUser)),
+          id: String(existingPayload["userId"] ?? cachedUser?.id ?? ""),
+          email: String(existingPayload["email"] ?? cachedUser?.email ?? ""),
+          role: ((existingPayload["roles"] as string[])?.[0]?.toLowerCase() ??
+            cachedUser?.role ??
+            "parent") as AuthUser["role"],
+          isEmailVerified:
+            (existingPayload["security"] as { emailVerified?: boolean })
+              ?.emailVerified ??
+            cachedUser?.isEmailVerified ??
+            false,
+          isActive: true,
+          phoneNumber: cachedUser?.phoneNumber ?? null,
+          lastLogin: cachedUser?.lastLogin ?? null,
+          createdAt: cachedUser?.createdAt ?? "",
+          updatedAt: cachedUser?.updatedAt ?? "",
+          name: cachedUser?.name,
+          firstName: cachedUser?.firstName,
+          lastName: cachedUser?.lastName,
+          schoolName: cachedUser?.schoolName,
+          profilePhotoUrl: cachedUser?.profilePhotoUrl ?? null,
+        };
+        userStorage.set(freshUser);
+        setUser(freshUser);
+        setSessionState("authenticated");
+        return;
+      }
+
+      if (!cachedUser && !existingAccess && isPublicLandingOrAuth) {
         setSessionState("unauthenticated");
         return;
       }
