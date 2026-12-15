@@ -38,6 +38,10 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   }
 
   if (allowedRoles && user && !allowedRoles.includes(user.role)) {
+    if (location.pathname.startsWith("/admin")) {
+      const nextParam = `?next=${encodeURIComponent(location.pathname + location.search)}`;
+      return <Navigate to={`/admin/auth/login${nextParam}`} replace />;
+    }
     return <Navigate to={roleDashboard(user.role)} replace />;
   }
 
