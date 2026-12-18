@@ -1,8 +1,11 @@
 import React, { useState } from "react";
 import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
+import apiClient from "../../services/apiClient";
 
 const STAFF_ROLES = [
+  "admin",
+  "super_admin",
   "customer_service",
   "customer_service_manager",
   "accountant",
@@ -11,6 +14,8 @@ const STAFF_ROLES = [
 type StaffRole = (typeof STAFF_ROLES)[number];
 
 const ROLE_DASHBOARDS: Record<string, string> = {
+  admin: "/admin/dashboard",
+  super_admin: "/admin/dashboard",
   customer_service: "/cs/dashboard",
   customer_service_manager: "/cs/dashboard",
   accountant: "/finance/dashboard",
@@ -39,29 +44,48 @@ const StaffLoginPage: React.FC = () => {
     setError("");
     setIsLoading(true);
     try {
-      const user = await login(email.trim(), password);
+      const res = await apiClient.post<{
+        data: {
+          requiresMfa?: boolean;
+          user: { id: string; email: string; role: string };
+          accessToken?: string;
+        };
+      }>("/auth/login", { email: email.trim(), password });
 
-      const role = (user.role as string).toLowerCase();
+      const data = res.data.data;
+      const role = (data.user?.role ?? "").toLowerCase();
       const isStaff = STAFF_ROLES.includes(role as StaffRole);
 
       if (!isStaff) {
-        throw new Error(
-          role === "admin" || role === "super_admin"
-            ? "Admin accounts must use the Admin Portal."
-            : "This portal is for in-house staff accounts only.",
-        );
+        throw new Error("This portal is for staff and administrator accounts only.");
       }
 
-      const dashboard = ROLE_DASHBOARDS[role] ?? "/cs/dashboard";
       const next = params.get("next");
-      navigate(
-        next && (next.startsWith("/cs") || next.startsWith("/finance"))
+      const validNext =
+        next &&
+        (next.startsWith("/admin") ||
+          next.startsWith("/cs") ||
+          next.startsWith("/finance"))
           ? next
-          : dashboard,
-        {
+          : null;
+
+      if (data.requiresMfa) {
+        const otpUrl = validNext
+          ? `/admin/auth/verify-otp?next=${encodeURIComponent(validNext)}`
+          : "/admin/auth/verify-otp";
+        navigate(otpUrl, {
+          state: {
+            email: email.trim(),
+            next: validNext ?? undefined,
+          },
           replace: true,
-        },
-      );
+        });
+        return;
+      }
+
+      await login(email.trim(), password);
+      const dashboard = ROLE_DASHBOARDS[role] ?? "/cs/dashboard";
+      navigate(validNext ?? dashboard, { replace: true });
     } catch (err: unknown) {
       const msg =
         (err as { response?: { data?: { message?: string } } })?.response?.data

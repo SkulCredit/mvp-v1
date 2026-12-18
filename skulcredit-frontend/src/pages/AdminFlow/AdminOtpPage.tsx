@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useNavigate, useLocation, Link } from "react-router-dom";
 import apiClient from "../../services/apiClient";
+import { tokenStorage } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -59,7 +60,6 @@ const OtpEntryScene: React.FC<{
   onSuccess: () => void;
   onLockout: () => void;
 }> = ({ email, onSuccess, onLockout }) => {
-  const { hydrateToken } = useAuth();
   const [digits, setDigits]         = useState<string[]>(Array(OTP_LENGTH).fill(""));
   const [error, setError]           = useState("");
   const [attemptsLeft, setAttemptsLeft] = useState(MAX_ATTEMPTS - getAttempts());
@@ -120,8 +120,8 @@ const OtpEntryScene: React.FC<{
       const loginRes = await apiClient.post<{ data: { accessToken: string } }>(
         "/auth/login-mfa", { email }
       );
-      // Hydrate AuthContext + storage immediately so ProtectedRoute sees authenticated state
-      hydrateToken(loginRes.data.data.accessToken);
+      // Store the access token so auth context rehydrates on dashboard load
+      tokenStorage.setAccess(loginRes.data.data.accessToken);
       clearLockout();
       onSuccess();
     } catch {
@@ -361,12 +361,14 @@ const AdminOtpPage: React.FC = () => {
   const location  = useLocation();
   useAuth(); // ensures auth context is initialised
 
-  // Email & optional next path passed via navigate state from login page
+  // Email & optional next path passed via navigate state or query string from login page
   const navState = location.state as { email?: string; next?: string } | null;
+  const queryNext = new URLSearchParams(location.search).get("next");
+  const rawNext = queryNext ?? navState?.next ?? "";
   const email = navState?.email ?? "";
   const nextPath =
-    navState?.next && navState.next.startsWith("/admin")
-      ? navState.next
+    rawNext && rawNext.startsWith("/admin")
+      ? rawNext
       : "/admin/dashboard";
 
   const [scene, setScene] = useState<Scene>(() =>
@@ -375,8 +377,14 @@ const AdminOtpPage: React.FC = () => {
 
   // If someone lands here without an email (direct URL access), redirect to login
   useEffect(() => {
-    if (!email) navigate("/admin/auth/login", { replace: true });
-  }, [email, navigate]);
+    if (!email) {
+      const loginUrl =
+        nextPath !== "/admin/dashboard"
+          ? `/auth/staff?next=${encodeURIComponent(nextPath)}`
+          : "/auth/staff";
+      navigate(loginUrl, { replace: true });
+    }
+  }, [email, navigate, nextPath]);
 
   const handleSuccess = () => {
     // Token already stored in OtpEntryScene after verify-mfa-otp + login-mfa
@@ -391,8 +399,8 @@ const AdminOtpPage: React.FC = () => {
     clearLockout();
     const backUrl =
       nextPath !== "/admin/dashboard"
-        ? `/admin/auth/login?next=${encodeURIComponent(nextPath)}`
-        : "/admin/auth/login";
+        ? `/auth/staff?next=${encodeURIComponent(nextPath)}`
+        : "/auth/staff";
     navigate(backUrl, { replace: true });
   };
 
