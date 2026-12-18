@@ -441,6 +441,49 @@ class EmailService {
       `,
     });
   }
+
+  async sendDisbursementStatusAlert(opts: {
+    email: string;
+    recipientLabel: string;
+    status: "disbursed" | "rejected";
+    referenceNumber: string;
+    studentName: string;
+    schoolName: string;
+    amount: string;
+    note?: string;
+    portalUrl: string;
+  }): Promise<void> {
+    const isDisbursed = opts.status === "disbursed";
+    const title = isDisbursed
+      ? `Disbursement Confirmed — ${opts.referenceNumber}`
+      : `Disbursement Rejected — ${opts.referenceNumber}`;
+    const heading = isDisbursed
+      ? "Tuition Disbursement Confirmed"
+      : "Tuition Disbursement Rejected";
+    const summary = isDisbursed
+      ? "The funding partner has confirmed disbursement of tuition fees."
+      : "The funding partner rejected this disbursement request.";
+
+    await this.send({
+      to: opts.email,
+      subject: title,
+      text: `${heading} for ${opts.studentName} (${opts.schoolName}) — ${opts.amount}. ${opts.note ? `Note: ${opts.note}. ` : ""}View: ${opts.portalUrl}`,
+      html: `
+        <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937;">
+          <h2 style="color:${isDisbursed ? "#15803d" : "#b91c1c"};margin-bottom:8px;">${heading}</h2>
+          <p style="font-size:14px;color:#4b5563;">Hi ${opts.recipientLabel}, ${summary}</p>
+          <table style="width:100%;border-collapse:collapse;margin:16px 0;font-size:14px;">
+            <tr><td style="padding:6px 0;color:#6b7280;">Reference</td><td style="padding:6px 0;font-weight:600;">${opts.referenceNumber}</td></tr>
+            <tr><td style="padding:6px 0;color:#6b7280;">Student</td><td style="padding:6px 0;">${opts.studentName}</td></tr>
+            <tr><td style="padding:6px 0;color:#6b7280;">School</td><td style="padding:6px 0;">${opts.schoolName}</td></tr>
+            <tr><td style="padding:6px 0;color:#6b7280;">Amount</td><td style="padding:6px 0;font-weight:600;">${opts.amount}</td></tr>
+            ${opts.note ? `<tr><td style="padding:6px 0;color:#6b7280;">Details</td><td style="padding:6px 0;">${opts.note}</td></tr>` : ""}
+          </table>
+          <a href="${opts.portalUrl}" style="display:inline-block;background:#78123F;color:#ffffff;text-decoration:none;padding:10px 18px;border-radius:8px;font-size:14px;font-weight:600;">Open Portal</a>
+        </div>
+      `,
+    });
+  }
 }
 
 export default new EmailService();

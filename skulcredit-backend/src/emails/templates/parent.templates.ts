@@ -124,7 +124,7 @@ export function fundingRequestTemplate(opts: {
       <tbody>${scheduleHtml}</tbody>
     </table>
 
-    ${ctaButton('View in Admin Portal', opts.adminLink)}`;
+    ${ctaButton('Review & Disburse', opts.adminLink)}`;
 
   return emailLayout({
     headerTitle: `Funding Request — ${opts.referenceNumber}`,

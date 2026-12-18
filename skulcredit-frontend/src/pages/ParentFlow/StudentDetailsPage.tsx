@@ -57,47 +57,6 @@ interface TuitionDetails {
 
 type Step = 1 | 2 | 3 | 4 | 5;
 
-const MOCK_CHILDREN: Child[] = [];
-
-const MOCK_SCHOOLS: School[] = [
-  {
-    id: "s1",
-    schoolName: "Peenshores Academy",
-    addressCity: "Lagos",
-    levels: ["Primary", "Secondary"],
-  },
-  {
-    id: "s2",
-    schoolName: "Peenshores Academy",
-    addressCity: "Abuja",
-    levels: ["Primary", "Secondary"],
-  },
-  {
-    id: "s3",
-    schoolName: "Peenshores Academy",
-    addressCity: "Port Harcourt",
-    levels: ["Primary", "Secondary"],
-  },
-  {
-    id: "s4",
-    schoolName: "Peenshores Academy",
-    addressCity: "Ibadan",
-    levels: ["Primary", "Secondary"],
-  },
-  {
-    id: "s5",
-    schoolName: "Greenfield College",
-    addressCity: "Enugu",
-    levels: ["Secondary"],
-  },
-  {
-    id: "s6",
-    schoolName: "Sunrise Montessori",
-    addressCity: "Lagos",
-    levels: ["Primary"],
-  },
-];
-
 const ACADEMIC_SESSIONS = ["2024/2025", "2025/2026", "2026/2027"];
 const TERMS = [
   "Term 1",
@@ -1770,7 +1729,7 @@ const StudentDetailsPage: React.FC = () => {
   }, []);
   const dismissToast = useCallback(() => setToastVisible(false), []);
 
-  const [children, setChildren] = useState<Child[]>(MOCK_CHILDREN);
+  const [children, setChildren] = useState<Child[]>([]);
   const [selectedChildId, setSelectedChildId] = useState<string | null>(null);
   const [blockedStudentIds, setBlockedStudentIds] = useState<Set<string>>(
     new Set(),
@@ -1895,8 +1854,6 @@ const StudentDetailsPage: React.FC = () => {
   >([]);
   const [loadingClasses, setLoadingClasses] = useState(false);
   const [selectedGradeLevel, setSelectedGradeLevel] = useState("");
-  const [_schools] = useState<School[]>(MOCK_SCHOOLS);
-  void _schools;
   void ACADEMIC_SESSIONS;
   void TERMS;
 

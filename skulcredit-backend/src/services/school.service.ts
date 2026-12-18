@@ -1021,11 +1021,38 @@ class SchoolService {
     });
     if (!application) throw new ApiError(404, "Application not found");
 
+    const frontendUrl =
+      process.env.FRONTEND_URL ??
+      (process.env.NODE_ENV === "production" || process.env.VERCEL
+        ? "https://getskulcreditng.com"
+        : "http://localhost:3000");
+
+    const studentObj = (
+      application as unknown as {
+        student?: { firstName?: string; lastName?: string };
+      }
+    ).student;
+    const catalogSchoolObj = (
+      application as unknown as { catalogSchool?: { name?: string } }
+    ).catalogSchool;
+    const studentName =
+      `${studentObj?.firstName ?? ""} ${studentObj?.lastName ?? ""}`.trim() ||
+      "Student";
+    const schoolName = catalogSchoolObj?.name ?? "School";
+    const amountFmt = formatNaira(
+      application.amountApproved ?? application.amountRequested,
+    );
+    const emailTasks: Promise<unknown>[] = [];
+
     if (action === "disbursed") {
       await application.update({
         status: "disbursed",
         disbursementStatus: "successful",
       });
+      await Disbursement.update(
+        { status: "successful", disbursedAt: new Date() },
+        { where: { loanApplicationId: application.id } },
+      );
       await ApplicationEvent.create({
         loanApplicationId: application.id,
         actor: "system",
@@ -1041,20 +1068,24 @@ class SchoolService {
 
       const parentUser = await this._getParentUser(application.parentId);
       if (parentUser?.email) {
-        const amountFmt   = formatNaira(application.amountRequested);
-    const frontendUrl =
-      process.env.FRONTEND_URL ??
-      (process.env.NODE_ENV === "production" || process.env.VERCEL
-        ? "https://getskulcreditng.com"
-        : "http://localhost:3000");
-        const parentRecord = await ParentRepository.findOne({ id: application.parentId });
-        emailService.sendDisbursementConfirmed({
-          email:           parentUser.email,
-          parentName:      parentRecord?.firstName ?? "",
-          amount:          amountFmt,
-          referenceNumber: application.referenceNumber ?? "",
-          repaymentLink:   `${frontendUrl}/parent/repayment`,
-        }).catch((err: Error) => logger.error(`[school.service] sendDisbursementConfirmed failed: ${err.message}`));
+        const parentRecord = await ParentRepository.findOne({
+          id: application.parentId,
+        });
+        emailTasks.push(
+          emailService
+            .sendDisbursementConfirmed({
+              email: parentUser.email,
+              parentName: parentRecord?.firstName ?? "",
+              amount: amountFmt,
+              referenceNumber: application.referenceNumber ?? "",
+              repaymentLink: `${frontendUrl}/parent/repayment`,
+            })
+            .catch((err: Error) =>
+              logger.error(
+                `[school.service] sendDisbursementConfirmed failed: ${err.message}`,
+              ),
+            ),
+        );
       }
     } else {
       await application.update({
@@ -1062,6 +1093,13 @@ class SchoolService {
         disbursementStatus: "failed",
         rejectionReason: note ?? "Disbursement rejected by funding partner",
       });
+      await Disbursement.update(
+        {
+          status: "failed",
+          failureReason: note ?? "Disbursement rejected by funding partner",
+        },
+        { where: { loanApplicationId: application.id } },
+      );
       await ApplicationEvent.create({
         loanApplicationId: application.id,
         actor: "system",
@@ -1071,23 +1109,104 @@ class SchoolService {
           note ??
           "Disbursement rejected by funding partner — funds not transferred",
       });
-      eventNotifier.notifyDisbursementFailed(application.parentId, application.id);
+      eventNotifier.notifyDisbursementFailed(
+        application.parentId,
+        application.id,
+      );
 
       const parentUserForRejection = await this._getParentUser(
         application.parentId,
       );
       if (parentUserForRejection?.email) {
-        const frontendUrl = process.env.FRONTEND_URL ?? env.frontendUrl;
-        const parentRecordForRejection = await ParentRepository.findOne({ id: application.parentId });
-        emailService.sendDisbursementFailed({
-          email:            parentUserForRejection.email,
-          parentName:       parentRecordForRejection?.firstName ?? "",
-          referenceNumber:  application.referenceNumber ?? "",
-          reason:           note ?? undefined,
-          applicationsLink: `${frontendUrl}/parent/applications`,
-        }).catch((err: Error) => logger.error(`[school.service] sendDisbursementFailed failed: ${err.message}`));
+        const parentRecordForRejection = await ParentRepository.findOne({
+          id: application.parentId,
+        });
+        emailTasks.push(
+          emailService
+            .sendDisbursementFailed({
+              email: parentUserForRejection.email,
+              parentName: parentRecordForRejection?.firstName ?? "",
+              referenceNumber: application.referenceNumber ?? "",
+              reason: note ?? undefined,
+              applicationsLink: `${frontendUrl}/parent/applications`,
+            })
+            .catch((err: Error) =>
+              logger.error(
+                `[school.service] sendDisbursementFailed failed: ${err.message}`,
+              ),
+            ),
+        );
       }
     }
+
+    // Notify active Admins and registered School (if any) via email
+    try {
+      const admins = await User.findAll({
+        where: { role: "admin", isActive: true },
+        attributes: ["email"],
+      });
+      for (const admin of admins) {
+        if (!admin.email) continue;
+        emailTasks.push(
+          emailService
+            .sendDisbursementStatusAlert({
+              email: admin.email,
+              recipientLabel: "Admin",
+              status: action,
+              referenceNumber: application.referenceNumber ?? application.id,
+              studentName,
+              schoolName,
+              amount: amountFmt,
+              note,
+              portalUrl: `${frontendUrl}/admin/applications/${application.id}`,
+            })
+            .catch((err: Error) =>
+              logger.error(
+                `[school.service] Admin disbursement alert failed (${admin.email}): ${err.message}`,
+              ),
+            ),
+        );
+      }
+
+      if (application.schoolId) {
+        const partnerSchool = await School.findByPk(application.schoolId, {
+          attributes: ["userId", "schoolName"],
+        });
+        if (partnerSchool?.userId) {
+          const schoolUser = await User.findByPk(partnerSchool.userId, {
+            attributes: ["email"],
+          });
+          if (schoolUser?.email) {
+            emailTasks.push(
+              emailService
+                .sendDisbursementStatusAlert({
+                  email: schoolUser.email,
+                  recipientLabel: partnerSchool.schoolName || schoolName,
+                  status: action,
+                  referenceNumber:
+                    application.referenceNumber ?? application.id,
+                  studentName,
+                  schoolName,
+                  amount: amountFmt,
+                  note,
+                  portalUrl: `${frontendUrl}/school/disbursements`,
+                })
+                .catch((err: Error) =>
+                  logger.error(
+                    `[school.service] School disbursement alert failed (${schoolUser.email}): ${err.message}`,
+                  ),
+                ),
+            );
+          }
+        }
+      }
+    } catch (err) {
+      logger.warn(
+        `[school.service] Admin/school disbursement lookup failed: ${(err as Error).message}`,
+      );
+    }
+
+    await Promise.allSettled(emailTasks);
 
     return LoanApplication.findByPk(applicationId);
   }
